@@ -11,15 +11,14 @@ class DatabaseSeeder extends Seeder
     use WithoutModelEvents;
 
     /**
-     * Seed the application's database.
+     * Akun demo pegawai untuk mengakses portal KMS (khusus pengembangan).
+     * Ganti kata sandi sebelum dipakai di server sungguhan.
      */
     public function run(): void
     {
-        // User::factory(10)->create();
-
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        User::updateOrCreate(
+            ['email' => 'admin@danatrans.test'],
+            ['name' => 'Admin Danatrans', 'password' => 'password'],
+        );
     }
 }
