@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Middleware\EnsureUserHasRole;
+use App\Http\Middleware\GenerateDeadlineReminders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -14,6 +16,11 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Pegawai yang sudah login diarahkan ke halaman pilih portal
         $middleware->redirectUsersTo(fn () => route('portal'));
+
+        $middleware->alias([
+            'role' => EnsureUserHasRole::class,
+            'kms.deadline' => GenerateDeadlineReminders::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

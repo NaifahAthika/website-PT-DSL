@@ -8,16 +8,34 @@ Website company profile + Knowledge Management System (KMS) untuk PT. Danatrans 
 | # | Bagian | Rute | Status |
 |---|--------|------|--------|
 | 1 | Company Profile (landing publik) | `/` (`home`) | ✅ Selesai |
-| – | Login pegawai | `/login` (`login`), `POST /logout` (`logout`) | ✅ Auth sesi Laravel |
+| – | Login pegawai | `/login` (`login`), `POST /logout` (`logout`) | ✅ Auth sesi Laravel (akun placeholder) |
 | – | Pilih portal (setelah login) | `/portal` (`portal`) | ✅ Selesai |
 | 2 | KMS Strategi Kodifikasi — Repositori SOP, Artikel Pengetahuan, Glosarium | `/kms-kodifikasi` (`kms.kodifikasi`) | ⏳ Placeholder (auth) |
-| 3 | KMS Strategi Personalisasi — Penugasan Kerja, Kanban Progres, Diskusi Tugas | `/kms-personalisasi` (`kms.personalisasi`) | ⏳ Placeholder (auth) |
+| 3 | KMS Strategi Personalisasi — Penugasan Kerja, Kanban Progres, Diskusi Tugas | `/kms-personalisasi` (`kms.personalisasi.*`) | ✅ Dibangun (data placeholder JSON) |
 
 **Aturan akses:** website publik (`/`) untuk siapa saja (customer & pegawai) dan **tidak boleh menampilkan
 tautan ke portal KMS**. Portal KMS hanya dipilih dari `/portal` setelah login (middleware `auth`).
-Akun demo (seeder): `admin@danatrans.test` / `password` — hanya untuk pengembangan.
+**Pembagian kerja:** Bagian 3 dikerjakan Naifah (skripsi: spesifikasi F-01..F-16, NF-01..NF-05, uji BB-01..BB-06).
+Bagian 2 dikerjakan rekan tim — **jangan membangun Bagian 2**; Bagian 3 hanya menautkan SOP (contoh SOP di `config/kms.php`).
 
-**Fokus saat ini hanya Bagian 1.** Jangan membangun fitur Bagian 2/3 sebelum diminta.
+## Bagian 3 — KMS Personalisasi ("DSL Workspace")
+
+- **Belum ada database.** Login & data memakai *database placeholder* JSON (`storage/app/kms-demo/store.json`,
+  `App\Services\Kms\DemoStore`, tabel meniru ERD skripsi: users, categories, tasks, task_assignees, task_blocks,
+  task_attachments, task_knowledge_links, task_comments, task_activities, notifications). Isi awal dari `config/kms.php`
+  (`seed`); reset: `php artisan kms:reset-demo`. Auth provider `kms-demo` (`App\Auth\DemoUserProvider`, `DemoUser`),
+  dipilih lewat `AUTH_USER_DRIVER` (default `kms-demo`; ganti `eloquent` saat DB siap).
+- **Akun uji:** `budi@dsl.co.id` / `supervisor123` (Supervisor); `rina@`, `dimas@`, `andi@dsl.co.id` / `pegawai123` (Pegawai);
+  `sari@dsl.co.id` nonaktif. Ditampilkan di halaman login bila bukan production.
+- **Peran:** `supervisor` | `pegawai` — middleware `role:supervisor`. Pegawai hanya melihat tugas yang ditugaskan kepadanya.
+- **Aturan status** di `TaskService::allowedTransitions()`: Pegawai (penerima) To-Do⇄In Progress→Under Review, tidak pernah
+  → Completed; Supervisor Under Review → Completed / In Progress (wajib catatan revisi). Semua perubahan dicatat di task_activities.
+- Kode: `app/Services/Kms/*` (DemoStore, TaskService, Directory, NotificationService, enum TaskStatus/TaskPriority),
+  `app/Http/Controllers/Kms/Personalisasi/*`, rute `routes/kms-personalisasi.php`, view `resources/views/kms/personalisasi/*`
+  dengan layout `layouts/workspace.blade.php` + komponen `<x-kms.*>`; JS `resources/js/kms-personalisasi.js`
+  (SortableJS kanban, Editor.js catatan blok + "Kendala"), CSS kelas `.ws-*` di `app.css`. Laporan: Laravel Excel + DomPDF.
+- Lampiran: disk `local` (privat), tipe pdf/jpg/png/docx/xlsx maks 5 MB (`config/kms.php`).
+- Tes: `tests/Feature/KmsPersonalisasiTest.php`; `tests/TestCase.php` memakai store JSON & disk terpisah (data demo aman).
 
 ## Tech stack
 
@@ -51,7 +69,7 @@ app/Http/Controllers/
   Auth/LoginController.php            # login/logout pegawai (Auth::attempt, throttle 6/menit)
   PortalController.php                # halaman pilih portal setelah login
   Kms/KodifikasiController.php        # Bagian 2 (placeholder)
-  Kms/PersonalisasiController.php     # Bagian 3 (placeholder)
+  Kms/Personalisasi/*                 # Bagian 3 (Beranda, Tugas, Kanban, Kalender, Catatan, Diskusi, Lampiran, Notifikasi, Pegawai, Laporan)
 config/company.php                    # SELURUH konten company profile (layanan, alur, organisasi, dsb.)
 resources/views/
   layouts/app.blade.php               # layout publik (navbar + footer); @section('transparent_header', true) untuk hero foto

@@ -3,7 +3,6 @@
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\CompanyProfileController;
 use App\Http\Controllers\Kms\KodifikasiController;
-use App\Http\Controllers\Kms\PersonalisasiController;
 use App\Http\Controllers\PortalController;
 use Illuminate\Support\Facades\Route;
 
@@ -42,8 +41,7 @@ Route::middleware('auth')->group(function () {
     });
 
     // 3. KMS Strategi Personalisasi — prefix /kms-personalisasi, nama kms.personalisasi.*
-    Route::prefix('kms-personalisasi')->name('kms.personalisasi')->group(function () {
-        Route::get('/', [PersonalisasiController::class, 'index']);
-        // ->name('.tugas.*'), '.kanban', '.diskusi.*' ditambahkan di tahap berikutnya
-    });
+    //    (Penugasan Kerja, Kanban Progres, Diskusi Tugas) — rute lengkap di routes/kms-personalisasi.php
+    Route::prefix('kms-personalisasi')->name('kms.personalisasi')->middleware('kms.deadline')
+        ->group(base_path('routes/kms-personalisasi.php'));
 });

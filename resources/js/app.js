@@ -172,3 +172,15 @@ if (isTouch) {
         ),
     );
 }
+
+/* ------------------------------------------------------------------
+ * Halaman login: isi form dari daftar akun uji (data placeholder)
+ * ------------------------------------------------------------------ */
+document.querySelectorAll('[data-fill-login]').forEach((button) =>
+    button.addEventListener('click', () => {
+        const form = document.querySelector('form[action$="/login"]');
+        form.email.value = button.dataset.email;
+        form.password.value = button.dataset.password;
+        form.password.focus();
+    }),
+);

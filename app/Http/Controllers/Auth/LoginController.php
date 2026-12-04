@@ -31,8 +31,12 @@ class LoginController extends Controller
         ]);
 
         if (! Auth::attempt($credentials, $request->boolean('remember'))) {
+            $user = Auth::getProvider()->retrieveByCredentials(['email' => $credentials['email']]);
+
             throw ValidationException::withMessages([
-                'email' => 'Email atau kata sandi tidak sesuai.',
+                'email' => $user && ! ($user->is_active ?? true)
+                    ? 'Akun Anda sedang dinonaktifkan. Hubungi Supervisor.'
+                    : 'Email atau kata sandi tidak sesuai.',
             ]);
         }
 

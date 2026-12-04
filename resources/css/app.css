@@ -265,6 +265,182 @@
 }
 
 /* ------------------------------------------------------------------
+ * DSL Workspace — KMS Personalisasi (gaya minimalis ala Notion, NF-02)
+ * ------------------------------------------------------------------ */
+@layer components {
+    .ws-card {
+        @apply rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-navy-900/5;
+    }
+
+    /* kartu interaktif: naik sedikit + bayangan navy saat hover (senada company profile) */
+    .ws-card-hover {
+        @apply transition duration-300 hover:-translate-y-0.5 hover:border-navy-200 hover:shadow-lg hover:shadow-navy-900/10;
+    }
+
+    .ws-eyebrow {
+        @apply inline-flex items-center gap-2 text-[11px] font-bold tracking-[0.18em] text-navy-500 uppercase;
+    }
+
+    .ws-eyebrow::before {
+        content: '';
+        @apply h-0.5 w-6 rounded-full bg-gold-500;
+    }
+
+    .ws-label {
+        @apply mb-1.5 block text-sm font-semibold text-slate-800;
+    }
+
+    .ws-input {
+        @apply block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 transition placeholder:text-slate-400 focus:border-navy-500 focus:ring-4 focus:ring-navy-100 focus:outline-none;
+    }
+
+    .ws-btn {
+        @apply inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-semibold whitespace-nowrap transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy-600 disabled:cursor-not-allowed disabled:opacity-50;
+    }
+
+    .ws-btn-primary {
+        @apply bg-navy-800 text-white shadow-sm shadow-navy-900/20 hover:bg-navy-700;
+    }
+
+    .ws-btn-gold {
+        @apply bg-gradient-to-r from-gold-400 to-gold-500 text-navy-950 shadow-sm shadow-gold-600/30 hover:brightness-105;
+    }
+
+    .ws-btn-secondary {
+        @apply border border-slate-300 bg-white text-slate-800 hover:bg-slate-50;
+    }
+
+    .ws-btn-success {
+        @apply bg-emerald-600 text-white hover:bg-emerald-700;
+    }
+
+    .ws-btn-danger {
+        @apply border border-red-200 bg-white text-red-700 hover:bg-red-50;
+    }
+
+    .ws-btn-ghost {
+        @apply text-slate-600 hover:bg-slate-100 hover:text-slate-900;
+    }
+
+    .ws-badge {
+        @apply inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-semibold whitespace-nowrap ring-1 ring-inset;
+    }
+
+    /* Sidebar navy: link putih redup, aktif = latar terang + strip emas */
+    .ws-nav-link {
+        @apply relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-navy-200 transition hover:bg-white/5 hover:text-white;
+    }
+
+    .ws-nav-link[aria-current='page'] {
+        @apply bg-white/10 font-semibold text-white shadow-[inset_3px_0_0_var(--color-gold-400)];
+    }
+
+    .ws-nav-link[aria-current='page'] svg {
+        @apply text-gold-400;
+    }
+
+    .ws-table {
+        @apply w-full text-left text-sm;
+    }
+
+    .ws-table th {
+        @apply border-b border-slate-200 px-4 py-2.5 text-xs font-semibold tracking-wide text-slate-500 uppercase;
+    }
+
+    .ws-table td {
+        @apply border-b border-slate-100 px-4 py-3 align-middle;
+    }
+
+    .ws-table tbody tr:last-child td {
+        @apply border-b-0;
+    }
+
+    /* Sidebar: tersembunyi di HP/tablet, dibuka lewat body[data-menu='open'];
+       selalu tampil di layar lebar (lg). Ditulis di CSS agar tidak kalah oleh utility. */
+    .ws-sidebar {
+        transform: translateX(-100%);
+        transition: transform 0.3s ease;
+    }
+
+    .ws-backdrop {
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+    }
+
+    [data-menu='open'] .ws-sidebar {
+        transform: none;
+    }
+
+    [data-menu='open'] .ws-backdrop {
+        pointer-events: auto;
+        opacity: 1;
+    }
+
+    @media (min-width: 1024px) {
+        .ws-sidebar {
+            transform: none;
+        }
+    }
+
+    /* Kanban (SortableJS) */
+    .kanban-card.sortable-ghost {
+        @apply opacity-40;
+    }
+
+    .kanban-card.sortable-chosen {
+        @apply shadow-lg ring-2 ring-navy-300;
+    }
+
+    [data-kanban].is-dragging [data-column][data-droppable='false'] {
+        @apply opacity-50;
+    }
+
+    [data-kanban].is-dragging [data-column][data-droppable='true'] [data-dropzone] {
+        @apply bg-navy-50 outline-2 outline-offset-0 outline-navy-200 outline-dashed;
+    }
+}
+
+/* Editor.js — selaraskan dengan tampilan workspace */
+.ws-editor .ce-block__content,
+.ws-editor .ce-toolbar__content {
+    max-width: none;
+}
+
+.ws-editor .codex-editor__redactor {
+    padding-bottom: 2rem !important;
+}
+
+.ws-editor .ce-header {
+    font-family: var(--font-display);
+    font-weight: 700;
+    color: var(--color-navy-950);
+}
+
+.ws-editor .cdx-warning {
+    border-radius: 0.75rem;
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    padding: 0.75rem 0.75rem 0.75rem 2.75rem;
+}
+
+.ws-editor .cdx-warning::before {
+    left: 0.75rem;
+    top: 0.85rem;
+}
+
+.ws-editor .cdx-warning__title {
+    font-weight: 700;
+    color: #92400e;
+}
+
+@media (min-width: 1024px) {
+    .ws-editor .ce-toolbar__actions {
+        right: calc(100% + 0.25rem);
+    }
+}
+
+/* ------------------------------------------------------------------
  * Animasi
  * ------------------------------------------------------------------ */
 
