@@ -2,7 +2,6 @@
 
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\CompanyProfileController;
-use App\Http\Controllers\Kms\KodifikasiController;
 use App\Http\Controllers\PortalController;
 use Illuminate\Support\Facades\Route;
 
@@ -35,10 +34,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/portal', [PortalController::class, 'index'])->name('portal');
 
     // 2. KMS Strategi Kodifikasi — prefix /kms-kodifikasi, nama kms.kodifikasi.*
-    Route::prefix('kms-kodifikasi')->name('kms.kodifikasi')->group(function () {
-        Route::get('/', [KodifikasiController::class, 'index']);
-        // ->name('.sop.index'), '.artikel.*', '.glosarium.*' ditambahkan di tahap berikutnya
-    });
+    //    (Kategori, Arsip & Versi Dokumen, …) — rute lengkap di routes/kms-kodifikasi.php
+    Route::prefix('kms-kodifikasi')->name('kms.kodifikasi')
+        ->group(base_path('routes/kms-kodifikasi.php'));
 
     // 3. KMS Strategi Personalisasi — prefix /kms-personalisasi, nama kms.personalisasi.*
     //    (Penugasan Kerja, Kanban Progres, Diskusi Tugas) — rute lengkap di routes/kms-personalisasi.php

@@ -60,7 +60,8 @@ class ExampleTest extends TestCase
             ->assertOk()
             ->assertSee([route('kms.kodifikasi'), route('kms.personalisasi')], false);
 
-        $this->get('/kms-kodifikasi')->assertOk()->assertSee('Portal KMS Kodifikasi - Dalam Pengembangan');
+        // Memilih Portal Pengetahuan langsung menuju Beranda Kodifikasi (tanpa halaman perantara)
+        $this->get('/kms-kodifikasi')->assertRedirect(route('kms.kodifikasi.beranda'));
         $this->get('/kms-personalisasi')->assertOk()->assertSee('DSL Workspace');
         $this->get('/login')->assertRedirect(route('portal'));
 
