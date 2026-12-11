@@ -27,7 +27,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="robots" content="noindex">
     <meta name="theme-color" content="#172238">
-    <title>@hasSection('title')@yield('title') — @endif Portal Pengetahuan DSL</title>
+    <title>@hasSection('title')@yield('title') | @endif Portal Pengetahuan DSL</title>
     @fonts
     @vite(['resources/css/app.css', 'resources/js/kms-kodifikasi.js'])
 </head>
@@ -60,7 +60,7 @@
                             <x-icon :name="$item['icon']" class="size-5 shrink-0" />
                             <span class="flex-1">{{ $item['label'] }}</span>
                             @if (! empty($item['badge']))
-                                <span class="rounded-full bg-gold-400 px-1.5 py-0.5 text-[11px] leading-none font-bold text-navy-950" title="Menunggu verifikasi">{{ $item['badge'] }}</span>
+                                <span class="rounded-full bg-gold-400 px-1.5 py-0.5 text-[11px] leading-none font-bold text-navy-950" title="Menunggu verifikasi"><span class="sr-only">(</span>{{ $item['badge'] }}<span class="sr-only"> menunggu verifikasi)</span></span>
                             @endif
                         </a>
                     </li>
@@ -117,7 +117,7 @@
     </aside>
 
     {{-- ===================== Konten ===================== --}}
-    <div class="lg:pl-64">
+    <div class="lg:pl-64" data-sidebar-content>
         {{-- Bar atas: tombol menu (HP) + Pencarian Pengetahuan untuk semua halaman --}}
         <header class="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur">
             <div class="flex h-16 items-center gap-2 px-4 sm:px-6 lg:px-8">

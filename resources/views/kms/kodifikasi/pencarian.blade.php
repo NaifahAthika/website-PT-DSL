@@ -9,7 +9,7 @@
         $advanced = \Illuminate\Support\Arr::except($filters, ['q']);
     @endphp
 
-    <x-kms.page-header title="Pencarian Pengetahuan" eyebrow="Repositori Pengetahuan"
+    <x-kms.page-header title="Pencarian Pengetahuan" :eyebrow="$searched ? number_format($total, 0, ',', '.').' hasil' : null"
                        :description="filled($filters['q'] ?? null) ? 'Hasil untuk “'.$filters['q'].'” pada artikel terbit, dokumen, dan glosarium.' : 'Cari artikel terbit, dokumen acuan, dan istilah glosarium sekaligus lewat kotak pencarian di atas.'" />
 
     {{-- Filter lanjutan; kata kunci diketik di kotak pencarian bar atas --}}

@@ -8,7 +8,7 @@
         $letter = isset($filters['huruf']) ? strtoupper($filters['huruf']) : null;
     @endphp
 
-    <x-kms.page-header title="Glosarium Ekspor-Impor" eyebrow="Repositori Pengetahuan" description="Daftar istilah ekspor-impor beserta definisinya.">
+    <x-kms.page-header title="Glosarium Ekspor-Impor" :eyebrow="number_format($glossaries->total(), 0, ',', '.').' istilah'" description="Daftar istilah ekspor-impor beserta definisinya.">
         @if ($isAdmin)
             <x-slot:actions>
                 <a href="{{ route('kms.kodifikasi.glosarium.create') }}" class="ws-btn ws-btn-primary">

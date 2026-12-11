@@ -5,7 +5,7 @@
 @section('content')
     @php $browse = \Illuminate\Support\Arr::only($filters, ['kategori', 'jenis']); @endphp
 
-    <x-kms.page-header title="Arsip Dokumen" eyebrow="Repositori Pengetahuan" description="Dokumen acuan ekspor-impor beserta versi terbarunya.">
+    <x-kms.page-header title="Arsip Dokumen" :eyebrow="number_format($documents->total(), 0, ',', '.').' dokumen'" description="Dokumen acuan ekspor-impor beserta versi terbarunya.">
         @if (auth()->user()->isAdmin())
             <x-slot:actions>
                 <a href="{{ route('kms.kodifikasi.dokumen.create') }}" class="ws-btn ws-btn-primary">

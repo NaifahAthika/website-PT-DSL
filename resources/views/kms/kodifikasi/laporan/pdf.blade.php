@@ -26,7 +26,7 @@
 <body>
     <div class="head">
         <h1>Laporan {{ $typeLabel }}</h1>
-        <p>{{ config('company.name') }} — KMS Repositori Pengetahuan (Strategi Kodifikasi)</p>
+        <p>{{ config('company.name') }} · KMS Repositori Pengetahuan (Strategi Kodifikasi)</p>
         <p>Periode: {{ $from->translatedFormat('d F Y') }} s.d. {{ $to->translatedFormat('d F Y') }}</p>
     </div>
 

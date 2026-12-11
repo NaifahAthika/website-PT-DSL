@@ -9,7 +9,7 @@
 <div class="flex items-start gap-3 px-4 py-3.5 transition hover:bg-slate-50 sm:px-5">
     <a href="{{ route('kms.kodifikasi.dokumen.show', $document) }}" class="min-w-0 flex-1">
         <span class="ws-badge bg-emerald-50 text-emerald-700 ring-emerald-100">{{ $prefix ? $prefix.' · ' : '' }}{{ $document->doc_type }}</span>
-        <p class="mt-1.5 font-bold break-words text-navy-950">{{ $document->title }} <span class="font-semibold text-slate-400">v{{ $document->current_version }}</span></p>
+        <p class="mt-1.5 font-bold break-words text-navy-950">{{ $document->title }} <span class="font-semibold text-slate-500">v{{ $document->current_version }}</span></p>
         <p class="mt-0.5 text-xs text-slate-500">{{ $document->category->name }} · Diperbarui {{ $document->updated_at->translatedFormat('d M Y') }}</p>
         @if ($document->description)
             <p class="mt-1 line-clamp-2 text-sm text-slate-600">{{ $document->description }}</p>

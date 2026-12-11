@@ -10,7 +10,7 @@
         <x-kms.page-header title="Unggah Versi Baru" :eyebrow="$document->title"
                            :description="'Versi aktif saat ini: v'.$document->current_version.'. Versi lama tetap tersimpan pada riwayat.'" />
 
-        <form method="POST" enctype="multipart/form-data" action="{{ route('kms.kodifikasi.dokumen.versi.store', $document) }}"
+        <form method="POST" enctype="multipart/form-data" data-upload-form action="{{ route('kms.kodifikasi.dokumen.versi.store', $document) }}"
               class="ws-card space-y-5 p-5 sm:p-6">
             @csrf
 
@@ -30,7 +30,7 @@
 
             <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                 <a href="{{ route('kms.kodifikasi.dokumen.show', $document) }}" class="ws-btn ws-btn-secondary">Batal</a>
-                <button type="submit" class="ws-btn ws-btn-primary">Unggah Versi {{ $document->current_version + 1 }}</button>
+                <button type="submit" class="ws-btn ws-btn-primary" data-upload-submit>Unggah Versi {{ $document->current_version + 1 }}</button>
             </div>
         </form>
     </div>

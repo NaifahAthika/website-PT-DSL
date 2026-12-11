@@ -68,7 +68,7 @@
                         <x-icon name="document" class="mt-0.5 size-4 shrink-0" /> <span class="break-words">{{ $document->title }} (v{{ $document->current_version }})</span>
                     </a>
                 @empty
-                    <p class="mt-1 text-sm text-slate-400">—</p>
+                    <p class="mt-1 text-sm text-slate-500">Tidak ada dokumen terkait.</p>
                 @endforelse
             </section>
 
@@ -79,7 +79,7 @@
                         <div class="mt-3 border-b border-slate-100 pb-3 last:border-b-0">
                             <p class="text-sm">
                                 <span class="font-semibold text-slate-900">{{ $feedback->user->name }}</span>
-                                <span class="ml-1 text-gold-600" aria-label="{{ $feedback->rating }} dari 5">{{ $stars($feedback->rating) }}</span>
+                                <span class="ml-1 text-amber-700" aria-label="{{ $feedback->rating }} dari 5">{{ $stars($feedback->rating) }}</span>
                                 <span class="ml-1 text-xs text-slate-500">{{ $feedback->updated_at->translatedFormat('d M Y') }}</span>
                             </p>
                             @if ($feedback->comment)
@@ -87,7 +87,7 @@
                             @endif
                         </div>
                     @empty
-                        <p class="mt-1 text-sm text-slate-400">Belum ada umpan balik untuk artikel ini.</p>
+                        <p class="mt-1 text-sm text-slate-500">Belum ada umpan balik untuk artikel ini.</p>
                     @endforelse
                 </section>
             @endif
@@ -127,7 +127,7 @@
                     <label for="comment" class="sr-only">Komentar</label>
                     <textarea id="comment" name="comment" rows="3" maxlength="1000" class="ws-input"
                               placeholder="Tulis komentar (opsional)…">{{ old('comment', $myFeedback?->comment) }}</textarea>
-                    <button type="submit" class="ws-btn ws-btn-primary w-full">{{ $myFeedback ? 'Perbarui Umpan Balik' : 'Kirim' }}</button>
+                    <button type="submit" class="ws-btn ws-btn-primary w-full">{{ $myFeedback ? 'Perbarui Umpan Balik' : 'Kirim Umpan Balik' }}</button>
                 </form>
             @endcan
 

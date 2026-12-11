@@ -15,7 +15,7 @@
         };
     @endphp
 
-    <x-kms.page-header title="Artikel Pengetahuan" eyebrow="Repositori Pengetahuan"
+    <x-kms.page-header title="Artikel Pengetahuan" :eyebrow="number_format($articles->total(), 0, ',', '.').' artikel'"
                        description="Panduan kerja dan pengetahuan operasional, termasuk artikel yang Anda tulis.">
         <x-slot:actions>
             <a href="{{ route('kms.kodifikasi.artikel.create') }}" class="ws-btn ws-btn-primary">
@@ -78,12 +78,14 @@
         <nav class="mb-3 flex flex-wrap gap-1.5" aria-label="Filter status">
             @php $keep = array_filter(['tab' => $tab, ...$browse]); @endphp
             <a href="{{ route('kms.kodifikasi.artikel.index', $keep) }}"
-               @class(['ws-badge px-2.5 py-1', 'bg-navy-800 text-white ring-navy-800' => ! $status, 'bg-white text-slate-700 ring-slate-200 hover:bg-slate-50' => $status])>
+               @class(['ws-badge px-2.5 py-1', 'bg-navy-800 text-white ring-navy-800' => ! $status, 'bg-white text-slate-700 ring-slate-200 hover:bg-slate-50' => $status])
+               @if (! $status) aria-current="true" @endif>
                 Semua status <span class="tabular-nums opacity-70">{{ $statusCounts->sum() }}</span>
             </a>
             @foreach (\App\Models\KnowledgeArticle::STATUS_LABELS as $value => $label)
                 <a href="{{ route('kms.kodifikasi.artikel.index', [...$keep, 'status' => $value]) }}"
-                   @class(['ws-badge px-2.5 py-1', 'bg-navy-800 text-white ring-navy-800' => $status === $value, 'bg-white text-slate-700 ring-slate-200 hover:bg-slate-50' => $status !== $value])>
+                   @class(['ws-badge px-2.5 py-1', 'bg-navy-800 text-white ring-navy-800' => $status === $value, 'bg-white text-slate-700 ring-slate-200 hover:bg-slate-50' => $status !== $value])
+                   @if ($status === $value) aria-current="true" @endif>
                     {{ $label }} <span class="tabular-nums opacity-70">{{ $statusCounts[$value] ?? 0 }}</span>
                 </a>
             @endforeach

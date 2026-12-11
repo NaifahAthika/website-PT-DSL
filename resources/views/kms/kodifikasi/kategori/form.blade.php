@@ -23,7 +23,7 @@
             <div>
                 <label for="parent_id" class="ws-label">Kategori Induk</label>
                 <select id="parent_id" name="parent_id" class="ws-input">
-                    <option value="">— Tidak ada (kategori tingkat pertama) —</option>
+                    <option value="">Tidak ada (kategori tingkat pertama)</option>
                     @foreach ($parents as $parent)
                         <option value="{{ $parent->id }}" @selected((string) old('parent_id', $category?->parent_id) === (string) $parent->id)>{{ $parent->name }}</option>
                     @endforeach
@@ -32,7 +32,7 @@
             </div>
 
             <div>
-                <label for="description" class="ws-label">Deskripsi <span class="font-normal text-slate-400">(opsional)</span></label>
+                <label for="description" class="ws-label">Deskripsi <span class="font-normal text-slate-500">(opsional)</span></label>
                 <textarea id="description" name="description" rows="3" maxlength="500" class="ws-input">{{ old('description', $category?->description) }}</textarea>
             </div>
 

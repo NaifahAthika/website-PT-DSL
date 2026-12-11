@@ -6,7 +6,7 @@
     @php
         $isAdmin = auth()->user()->isAdmin();
         $current = $document->currentVersion;
-        $format = fn ($version) => strtoupper(pathinfo($version->original_name, PATHINFO_EXTENSION) ?: '—');
+        $format = fn ($version) => strtoupper(pathinfo($version->original_name, PATHINFO_EXTENSION)) ?: 'tidak dikenal';
     @endphp
 
     <x-kms.back-link :href="route('kms.kodifikasi.dokumen.index')" label="Arsip Dokumen" />
@@ -43,8 +43,11 @@
                     </a>
                 </x-kms.empty>
             @elseif ($current && $canPreview)
-                <img src="{{ route('kms.kodifikasi.dokumen.versi.pratinjau', [$document, $current]) }}"
-                     alt="Pratinjau {{ $document->title }}" class="mx-auto max-h-[70vh] w-auto">
+                {{-- Ukuran gambar tidak disimpan, jadi ruangnya dipesan lebih dulu (tinggi tetap) agar tata letak tidak bergeser saat dimuat --}}
+                <div class="flex h-[60vh] items-center justify-center bg-slate-50 p-2 lg:h-[70vh]">
+                    <img src="{{ route('kms.kodifikasi.dokumen.versi.pratinjau', [$document, $current]) }}"
+                         alt="Pratinjau {{ $document->title }}" decoding="async" class="max-h-full max-w-full object-contain">
+                </div>
             @else
                 <x-kms.empty icon="document" title="Pratinjau tidak tersedia"
                              text="Format {{ $current ? $format($current) : '' }} tidak dapat ditampilkan di peramban. Silakan unduh berkasnya." />

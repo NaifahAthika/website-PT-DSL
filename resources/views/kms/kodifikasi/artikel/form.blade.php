@@ -64,28 +64,28 @@
             </div>
 
             <div>
-                <label for="problem_solution" class="ws-label">Kendala dan Solusi <span class="font-normal text-slate-400">(opsional)</span></label>
+                <label for="problem_solution" class="ws-label">Kendala dan Solusi <span class="font-normal text-slate-500">(opsional)</span></label>
                 <textarea id="problem_solution" name="problem_solution" rows="3" maxlength="10000" class="ws-input"
                           placeholder="Kendala yang pernah terjadi beserta penyelesaiannya…">{{ old('problem_solution', $article?->problem_solution) }}</textarea>
             </div>
 
             <div class="grid gap-5 sm:grid-cols-2">
                 <fieldset>
-                    <legend class="ws-label">Dokumen Terkait <span class="font-normal text-slate-400">(opsional)</span></legend>
+                    <legend class="ws-label">Dokumen Terkait <span class="font-normal text-slate-500">(opsional)</span></legend>
                     <div class="max-h-48 space-y-1 overflow-y-auto rounded-lg border border-slate-300 p-2">
                         @forelse ($documents as $document)
                             <label class="flex cursor-pointer items-start gap-2 rounded-md px-1.5 py-1 text-sm hover:bg-slate-50">
                                 <input type="checkbox" name="document_ids[]" value="{{ $document->id }}" class="mt-0.5 size-4 shrink-0 accent-navy-800"
                                        @checked(in_array($document->id, $selectedDocs, true))>
-                                <span class="min-w-0 text-slate-800">{{ $document->title }} <span class="text-slate-400">({{ $document->doc_type }})</span></span>
+                                <span class="min-w-0 text-slate-800">{{ $document->title }} <span class="text-slate-500">({{ $document->doc_type }})</span></span>
                             </label>
                         @empty
-                            <p class="px-1.5 py-1 text-sm text-slate-400">Belum ada dokumen di arsip.</p>
+                            <p class="px-1.5 py-1 text-sm text-slate-500">Belum ada dokumen di arsip.</p>
                         @endforelse
                     </div>
                 </fieldset>
                 <div>
-                    <label for="tags" class="ws-label">Tag <span class="font-normal text-slate-400">(opsional)</span></label>
+                    <label for="tags" class="ws-label">Tag <span class="font-normal text-slate-500">(opsional)</span></label>
                     <input id="tags" name="tags" type="text" class="ws-input" value="{{ $tagText }}" placeholder="PEB, HS, ekspor">
                     <p class="mt-1 text-xs text-slate-500">Pisahkan dengan koma, maksimal 10 tag.</p>
                 </div>

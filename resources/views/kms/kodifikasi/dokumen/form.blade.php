@@ -14,7 +14,7 @@
         <x-kms.page-header :title="$editing ? 'Ubah Dokumen' : 'Unggah Dokumen'" eyebrow="Arsip Dokumen"
                            :description="$editing ? 'Mengubah informasi dokumen. Berkas baru diunggah sebagai versi baru.' : null" />
 
-        <form method="POST" enctype="multipart/form-data"
+        <form method="POST" enctype="multipart/form-data" @unless ($editing) data-upload-form @endunless
               action="{{ $editing ? route('kms.kodifikasi.dokumen.update', $document) : route('kms.kodifikasi.dokumen.store') }}"
               class="ws-card space-y-5 p-5 sm:p-6">
             @csrf
@@ -49,7 +49,7 @@
             </div>
 
             <div>
-                <label for="description" class="ws-label">Deskripsi <span class="font-normal text-slate-400">(opsional)</span></label>
+                <label for="description" class="ws-label">Deskripsi <span class="font-normal text-slate-500">(opsional)</span></label>
                 <textarea id="description" name="description" rows="3" maxlength="2000" class="ws-input"
                           placeholder="Tuliskan deskripsi singkat isi dokumen…">{{ old('description', $document?->description) }}</textarea>
             </div>
@@ -65,7 +65,7 @@
                 </div>
 
                 <div>
-                    <label for="change_note" class="ws-label">Catatan Versi <span class="font-normal text-slate-400">(opsional)</span></label>
+                    <label for="change_note" class="ws-label">Catatan Versi <span class="font-normal text-slate-500">(opsional)</span></label>
                     <input id="change_note" name="change_note" type="text" maxlength="500" class="ws-input"
                            value="{{ old('change_note') }}" placeholder="Contoh: Versi awal">
                 </div>
@@ -73,7 +73,7 @@
 
             <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                 <a href="{{ $editing ? route('kms.kodifikasi.dokumen.show', $document) : route('kms.kodifikasi.dokumen.index') }}" class="ws-btn ws-btn-secondary">Batal</a>
-                <button type="submit" class="ws-btn ws-btn-primary">{{ $editing ? 'Simpan Perubahan' : 'Simpan Dokumen' }}</button>
+                <button type="submit" class="ws-btn ws-btn-primary" data-upload-submit>{{ $editing ? 'Simpan Perubahan' : 'Simpan Dokumen' }}</button>
             </div>
         </form>
     </div>

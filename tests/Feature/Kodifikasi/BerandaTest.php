@@ -76,7 +76,7 @@ class BerandaTest extends TestCase
         $article = $this->article('Prosedur PEB');
         ActivityLog::record($this->admin, 'article.published', $article, 'Menerbitkan langsung artikel "Prosedur PEB"');
 
-        $this->actingAs($this->admin)->get(self::URL)->assertSee(['Menerbitkan langsung artikel', 'Menerbitkan artikel', $this->admin->name]);
+        $this->actingAs($this->admin)->get(self::URL)->assertSee([e($this->admin->name).'</strong> menerbitkan langsung artikel', 'Menerbitkan artikel'], false);
     }
 
     public function test_pegawai_and_supervisor_only_see_published_articles_without_admin_statistics(): void
