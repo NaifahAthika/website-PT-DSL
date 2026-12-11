@@ -25,6 +25,17 @@ class NavigasiTest extends TestCase
             ->assertDontSee('Dalam Pengembangan');
     }
 
+    public function test_menu_has_no_duplicate_pages_and_offers_one_global_search(): void
+    {
+        $this->actingAs(User::factory()->create())->get('/kms-kodifikasi/beranda')->assertOk()
+            // satu kotak Pencarian Pengetahuan (F-09) di bar atas untuk semua halaman
+            ->assertSee(['id="cari-global"', 'action="'.route('kms.kodifikasi.pencarian').'"', 'data-sidebar-open'], false)
+            ->assertSee(['Artikel Pengetahuan', 'Arsip Dokumen', 'Glosarium'])
+            // Kontribusi Saya kini tab "Artikel Saya"; Pencarian lewat kotak cari, bukan menu
+            ->assertDontSee(['Kontribusi Saya', 'href="'.route('kms.kodifikasi.kontribusi.index').'"'], false)
+            ->assertDontSee('>Pencarian<', false);
+    }
+
     public function test_admin_lands_on_the_administrative_dashboard(): void
     {
         $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);

@@ -10,28 +10,38 @@
     @endphp
 
     <x-kms.back-link :href="route('kms.kodifikasi.dokumen.index')" label="Arsip Dokumen" />
-    <x-kms.page-header :title="$document->title"
-                       :eyebrow="($document->category->parent ? $document->category->parent->name.' › ' : '').$document->category->name">
-        <x-slot:actions>
+    {{-- Header sendiri (bukan x-kms.page-header) agar judul panjang turun baris, tidak terpotong --}}
+    <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div class="min-w-0">
+            <p class="ws-eyebrow">{{ ($document->category->parent ? $document->category->parent->name.' › ' : '').$document->category->name }}</p>
+            <h1 class="mt-0.5 text-xl font-extrabold tracking-tight break-words text-navy-950 sm:text-2xl">{{ $document->title }}</h1>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
             @if ($current)
-                <a href="{{ route('kms.kodifikasi.dokumen.versi.unduh', [$document, $current]) }}" class="ws-btn ws-btn-secondary">
+                <a href="{{ route('kms.kodifikasi.dokumen.versi.unduh', [$document, $current]) }}" class="ws-btn ws-btn-secondary flex-1 sm:flex-none">
                     <x-icon name="download" class="size-4" /> Unduh
                 </a>
             @endif
             @if ($isAdmin)
-                <a href="{{ route('kms.kodifikasi.dokumen.versi.create', $document) }}" class="ws-btn ws-btn-primary">
+                <a href="{{ route('kms.kodifikasi.dokumen.versi.create', $document) }}" class="ws-btn ws-btn-primary flex-1 sm:flex-none">
                     <x-icon name="upload" class="size-4" /> Unggah Versi Baru
                 </a>
             @endif
-        </x-slot:actions>
-    </x-kms.page-header>
+        </div>
+    </div>
 
     <div class="grid gap-4 lg:grid-cols-[1fr_20rem]">
         {{-- Pratinjau versi aktif --}}
-        <div class="ws-card overflow-hidden">
+        <div class="ws-card min-w-0 overflow-hidden">
             @if ($current && $canPreview && $current->mime_type === 'application/pdf')
+                {{-- PDF di dalam iframe tidak tampil baik di peramban HP: di layar kecil buka di tab baru --}}
                 <iframe src="{{ route('kms.kodifikasi.dokumen.versi.pratinjau', [$document, $current]) }}"
-                        title="Pratinjau {{ $document->title }}" class="h-[70vh] w-full"></iframe>
+                        title="Pratinjau {{ $document->title }}" class="hidden h-[70vh] w-full lg:block"></iframe>
+                <x-kms.empty icon="document" title="Pratinjau PDF" text="Buka pratinjau untuk membaca dokumen di penampil PDF perangkat Anda." class="lg:hidden">
+                    <a href="{{ route('kms.kodifikasi.dokumen.versi.pratinjau', [$document, $current]) }}" target="_blank" rel="noopener" class="ws-btn ws-btn-primary mt-4">
+                        <x-icon name="eye" class="size-4" /> Buka Pratinjau
+                    </a>
+                </x-kms.empty>
             @elseif ($current && $canPreview)
                 <img src="{{ route('kms.kodifikasi.dokumen.versi.pratinjau', [$document, $current]) }}"
                      alt="Pratinjau {{ $document->title }}" class="mx-auto max-h-[70vh] w-auto">

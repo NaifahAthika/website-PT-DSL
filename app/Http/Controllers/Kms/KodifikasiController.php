@@ -11,7 +11,7 @@ use Illuminate\Http\RedirectResponse;
  * Kartu "Portal Pengetahuan" di halaman pilih portal (dan tautan lain ke rute ini) langsung
  * diarahkan ke Beranda repositori. Beranda berada di balik ResolveRepositoryUser, jadi isi
  * dashboard otomatis sesuai peran (Admin vs Pegawai/Supervisor) dan akun yang belum terdaftar
- * di database repositori ditolak di sana. View lama `kms.kodifikasi.index` tidak lagi dilalui.
+ * di database repositori ditolak di sana.
  */
 class KodifikasiController extends Controller
 {

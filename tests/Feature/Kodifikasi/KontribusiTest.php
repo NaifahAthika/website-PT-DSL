@@ -48,7 +48,7 @@ class KontribusiTest extends TestCase
     {
         foreach ([User::ROLE_PEGAWAI, User::ROLE_SUPERVISOR] as $role) {
             $user = User::factory()->create(['role' => $role]);
-            $this->actingAs($user)->get(self::BASE.'/baru')->assertOk()->assertSee('Kontribusi Saya');
+            $this->actingAs($user)->get(self::BASE.'/baru')->assertOk()->assertSee('Artikel Saya');
 
             $this->post(self::BASE, $this->payload(['title' => "Kontribusi {$role}", 'author_id' => $this->admin->id, 'status' => 'terbit', 'tags' => 'depo']))
                 ->assertSessionHasNoErrors();
@@ -69,13 +69,18 @@ class KontribusiTest extends TestCase
         $this->contribution($rina, Article::STATUS_DITOLAK, ['title' => 'Ditolak Rina', 'review_note' => 'Duplikat.']);
         $this->contribution($dimas, Article::STATUS_DRAF, ['title' => 'Draf Dimas']);
 
-        $this->actingAs($rina)->get('/kms-kodifikasi/kontribusi')->assertOk()
+        // Kontribusi Saya = tab "Artikel Saya"; URL lama dialihkan beserta filternya
+        $this->actingAs($rina)->get('/kms-kodifikasi/kontribusi?status=revisi')
+            ->assertRedirect(route('kms.kodifikasi.artikel.index', ['tab' => 'saya', 'status' => 'revisi']));
+
+        $mine = '/kms-kodifikasi/artikel?tab=saya';
+        $this->get($mine)->assertOk()
             ->assertSee(['Draf Rina', 'Revisi Rina', 'Catatan: Lengkapi contoh kasus.', 'Ditolak Rina', 'Alasan: Duplikat.'])
             ->assertDontSee('Draf Dimas');
 
-        $this->get('/kms-kodifikasi/kontribusi?status=revisi')->assertSee('Revisi Rina')->assertDontSee('Draf Rina');
-        $this->get('/kms-kodifikasi/kontribusi?q=Ditolak')->assertSee('Ditolak Rina')->assertDontSee('Revisi Rina');
-        $this->get('/kms-kodifikasi/kontribusi?status=bukan-status')->assertOk()->assertSee('Draf Rina'); // parameter tidak valid diabaikan
+        $this->get($mine.'&status=revisi')->assertSee('Revisi Rina')->assertDontSee('Draf Rina');
+        $this->get($mine.'&q=Ditolak')->assertSee('Ditolak Rina')->assertDontSee('Revisi Rina');
+        $this->get($mine.'&status=bukan-status')->assertOk()->assertSee('Draf Rina'); // parameter tidak valid diabaikan
     }
 
     public function test_pegawai_cannot_open_other_users_internal_articles(): void
@@ -149,7 +154,7 @@ class KontribusiTest extends TestCase
 
         $this->actingAs($rina);
         $this->delete(self::BASE.'/'.$revision->id)->assertForbidden();
-        $this->delete(self::BASE.'/'.$draft->id)->assertRedirect(route('kms.kodifikasi.kontribusi.index'));
+        $this->delete(self::BASE.'/'.$draft->id)->assertRedirect(route('kms.kodifikasi.artikel.index', ['tab' => 'saya']));
         $this->assertModelMissing($draft);
 
         $this->get(self::BASE.'/'.$rejected->id)->assertOk()->assertSee('Alasan Penolakan');

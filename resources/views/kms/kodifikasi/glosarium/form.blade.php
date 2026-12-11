@@ -26,7 +26,7 @@
                           placeholder="Penjelasan singkat dan jelas mengenai istilah…">{{ old('definition', $glossary?->definition) }}</textarea>
             </div>
 
-            <div class="flex justify-end gap-2">
+            <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                 <a href="{{ route('kms.kodifikasi.glosarium.index') }}" class="ws-btn ws-btn-secondary">Batal</a>
                 <button type="submit" class="ws-btn ws-btn-primary">Simpan Istilah</button>
             </div>

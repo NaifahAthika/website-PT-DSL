@@ -18,27 +18,30 @@
         @endif
     </x-kms.page-header>
 
-    <form method="GET" action="{{ route('kms.kodifikasi.glosarium.index') }}" class="mb-3 flex gap-2" role="search">
-        <label for="q" class="sr-only">Cari istilah</label>
-        <input id="q" name="q" type="search" value="{{ $filters['q'] ?? '' }}" placeholder="Cari istilah atau definisi…" class="ws-input flex-1">
-        <button type="submit" class="ws-btn ws-btn-secondary"><x-icon name="search" class="size-4" /> Cari</button>
-    </form>
-
-    <nav class="mb-4 flex flex-wrap gap-1 text-sm" aria-label="Huruf awal">
-        <a href="{{ route('kms.kodifikasi.glosarium.index', \Illuminate\Support\Arr::except($filters, 'huruf')) }}"
-           @class(['rounded px-2 py-1 font-semibold', 'bg-navy-800 text-white' => ! $letter, 'text-slate-600 hover:bg-slate-200' => $letter])>Semua</a>
-        @foreach (range('A', 'Z') as $char)
-            <a href="{{ route('kms.kodifikasi.glosarium.index', [...$filters, 'huruf' => $char]) }}"
-               @class(['rounded px-2 py-1 font-semibold', 'bg-navy-800 text-white' => $letter === $char, 'text-slate-600 hover:bg-slate-200' => $letter !== $char])
-               @if ($letter === $char) aria-current="page" @endif>{{ $char }}</a>
-        @endforeach
+    {{-- Jelajah per huruf awal (kata kunci lewat Pencarian di bar atas); di HP baris ini dapat digeser --}}
+    <nav class="-mx-4 mb-3 overflow-x-auto px-4 sm:mx-0 sm:px-0" aria-label="Huruf awal">
+        <ul class="flex gap-1 text-sm sm:flex-wrap">
+            <li>
+                <a href="{{ route('kms.kodifikasi.glosarium.index', \Illuminate\Support\Arr::except($filters, 'huruf')) }}"
+                   @class(['block rounded-lg px-2.5 py-1.5 font-semibold whitespace-nowrap', 'bg-navy-800 text-white' => ! $letter, 'text-slate-600 hover:bg-slate-200' => $letter])>Semua</a>
+            </li>
+            @foreach (range('A', 'Z') as $char)
+                <li>
+                    <a href="{{ route('kms.kodifikasi.glosarium.index', [...$filters, 'huruf' => $char]) }}"
+                       @class(['block min-w-8 rounded-lg px-2 py-1.5 text-center font-semibold', 'bg-navy-800 text-white' => $letter === $char, 'text-slate-600 hover:bg-slate-200' => $letter !== $char])
+                       @if ($letter === $char) aria-current="page" @endif>{{ $char }}</a>
+                </li>
+            @endforeach
+        </ul>
     </nav>
+
+    @include('kms.kodifikasi._active-query', ['route' => 'kms.kodifikasi.glosarium.index'])
 
     <div class="ws-card divide-y divide-slate-100">
         @forelse ($glossaries as $glossary)
-            <div class="flex flex-col gap-2 p-4 sm:flex-row sm:items-start sm:justify-between">
+            <div class="flex flex-col gap-2 p-4 sm:flex-row sm:items-start sm:justify-between sm:px-5">
                 <div class="min-w-0">
-                    <h2 class="font-bold text-navy-950">{{ $glossary->term }}</h2>
+                    <h2 class="font-bold break-words text-navy-950">{{ $glossary->term }}</h2>
                     <p class="mt-1 text-sm leading-relaxed whitespace-pre-line text-slate-700">{{ $glossary->definition }}</p>
                 </div>
                 @if ($isAdmin)

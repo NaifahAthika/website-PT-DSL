@@ -84,7 +84,7 @@ class PencarianTest extends TestCase
         $this->get('/kms-kodifikasi/pencarian?q=tidak-ada-apa-apa')
             ->assertSee(['Tidak ada pengetahuan yang cocok', 'Coba kata kunci:'])
             ->assertSee(route('kms.kodifikasi.pencarian', ['q' => 'HS']), false);
-        $this->get('/kms-kodifikasi/pencarian')->assertSee('Masukkan kata kunci');
+        $this->get('/kms-kodifikasi/pencarian')->assertSee('Ketik kata kunci');
     }
 
     public function test_search_filters_combine_and_hide_result_types_they_do_not_apply_to(): void

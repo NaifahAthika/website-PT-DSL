@@ -26,21 +26,39 @@ class ArtikelController extends Controller
 
     private const TEMPLATE_FIELDS = ['category_id', 'title', 'type', 'summary', 'content', 'problem_solution'];
 
+    private const USER_TABS = ['terbit', 'saya'];
+
+    private const ADMIN_TABS = ['terbit', 'verifikasi', 'semua', 'saya'];
+
     /**
-     * Admin: semua artikel + filter status (Kelola Artikel). Pengguna lain: hanya artikel Terbit.
-     * Kata kunci, kategori, jenis, dan tag (F-09) berlaku untuk keduanya.
+     * Satu halaman artikel dengan tab:
+     *  - terbit      : artikel Terbit (semua pengguna)
+     *  - saya        : artikel milik pengguna, semua status + catatan revisi (Kontribusi Saya, F-07)
+     *  - verifikasi  : Menunggu Verifikasi (Admin, F-08)
+     *  - semua       : seluruh artikel + filter status (Admin, Kelola Artikel)
+     * Filter jelajah: kategori & jenis; kata kunci/tag tetap diterima (dari tautan Pencarian, F-09).
      */
     public function index(Request $request): View
     {
-        $isAdmin = $request->user()->isAdmin();
-        $rules = KnowledgeArticle::filterRules();
-        if (! $isAdmin) {
-            unset($rules['status']); // status internal hanya untuk Admin
-        }
-        $filters = $this->validFilters($request, $rules);
+        $user = $request->user();
+        $tabs = $user->isAdmin() ? self::ADMIN_TABS : self::USER_TABS;
+        $filters = $this->validFilters($request, KnowledgeArticle::filterRules());
+        $tab = $request->query('tab');
+        $tab = in_array($tab, $tabs, true) ? $tab : (isset($filters['status']) && $user->isAdmin() ? 'semua' : 'terbit');
 
-        $articles = KnowledgeArticle::with(['category', 'author'])
-            ->when(! $isAdmin, fn ($q) => $q->published())
+        // status hanya berlaku pada tab yang menampilkan banyak status
+        if (! in_array($tab, ['saya', 'semua'], true)) {
+            unset($filters['status']);
+        }
+
+        $base = fn () => match ($tab) {
+            'saya' => KnowledgeArticle::where('author_id', $user->id),
+            'verifikasi' => KnowledgeArticle::where('status', KnowledgeArticle::STATUS_MENUNGGU),
+            'semua' => KnowledgeArticle::query(),
+            default => KnowledgeArticle::published(),
+        };
+
+        $articles = $base()->with(['category', 'author'])
             ->filter($filters)
             ->latest('updated_at')
             ->paginate(15)
@@ -49,11 +67,18 @@ class ArtikelController extends Controller
         return view('kms.kodifikasi.artikel.index', [
             'articles' => $articles,
             'filters' => $filters,
+            'tab' => $tab,
+            'tabs' => $tabs,
             'status' => $filters['status'] ?? null,
-            'counts' => $isAdmin ? KnowledgeArticle::toBase()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status') : null,
+            'tabCounts' => [
+                'saya' => KnowledgeArticle::where('author_id', $user->id)->count(),
+                'verifikasi' => $user->isAdmin() ? KnowledgeArticle::where('status', KnowledgeArticle::STATUS_MENUNGGU)->count() : 0,
+            ],
+            'statusCounts' => in_array($tab, ['saya', 'semua'], true)
+                ? $base()->toBase()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status')
+                : collect(),
             'categories' => $this->categories(),
             'types' => config('kodifikasi.article_types'),
-            'tags' => $this->tagOptions($isAdmin),
         ]);
     }
 
@@ -133,7 +158,9 @@ class ArtikelController extends Controller
             $article->delete();
         });
 
-        return to_route($request->user()->isAdmin() ? 'kms.kodifikasi.artikel.index' : 'kms.kodifikasi.kontribusi.index')
+        $mine = $article->author_id === $request->user()->id;
+
+        return to_route('kms.kodifikasi.artikel.index', $mine ? ['tab' => 'saya'] : [])
             ->with('status', "Artikel \"{$article->title}\" dihapus.");
     }
 
@@ -165,11 +192,5 @@ class ArtikelController extends Controller
     private function categories()
     {
         return Category::whereNull('parent_id')->with(['children' => fn ($q) => $q->orderBy('name')])->orderBy('name')->get();
-    }
-
-    /** Pilihan filter tag: Admin semua tag; pengguna lain hanya tag yang dipakai artikel Terbit */
-    private function tagOptions(bool $all)
-    {
-        return Tag::when(! $all, fn ($q) => $q->whereHas('articles', fn ($a) => $a->published()))->orderBy('name')->pluck('name');
     }
 }

@@ -5,12 +5,21 @@
 @section('content')
     @php
         $user = auth()->user();
-        $fromContributions = ! $user->isAdmin() && $article->author_id === $user->id;
+        $mine = $article->author_id === $user->id;
+        $backTab = match (true) {
+            $article->status === 'terbit' => [],
+            $mine => ['tab' => 'saya'],
+            $user->isAdmin() && $article->status === 'menunggu_verifikasi' => ['tab' => 'verifikasi'],
+            default => ['tab' => 'semua'],
+        };
+        // Di HP penulis langsung melihat catatan revisi/alasan penolakan (panel samping tampil lebih dulu);
+        // selain itu isi artikel dibaca dulu, baru tindakan/verifikasi di bawahnya
+        $actionsFirst = $mine && in_array($article->status, ['revisi', 'ditolak'], true) && $article->review_note;
         $stars = fn (int $n) => str_repeat('★', $n).str_repeat('☆', 5 - $n);
     @endphp
 
-    <x-kms.back-link :href="$fromContributions ? route('kms.kodifikasi.kontribusi.index') : route('kms.kodifikasi.artikel.index')"
-                     :label="$fromContributions ? 'Kontribusi Saya' : 'Artikel Pengetahuan'" />
+    <x-kms.back-link :href="route('kms.kodifikasi.artikel.index', $backTab)"
+                     :label="($backTab['tab'] ?? null) === 'saya' ? 'Artikel Saya' : 'Artikel Pengetahuan'" />
 
     @if ($article->status === 'menunggu_verifikasi' && $article->author_id === $user->id && ! $user->isAdmin())
         <p class="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
@@ -20,12 +29,16 @@
 
     <div class="grid gap-4 lg:grid-cols-[1fr_20rem]">
         {{-- Isi artikel sesuai templat kodifikasi (Gbr 3.16) --}}
-        <article class="ws-card p-5 sm:p-6">
+        <article class="ws-card min-w-0 p-5 sm:p-6">
             <p class="ws-eyebrow">{{ ($article->category->parent ? $article->category->parent->name.' › ' : '').$article->category->name }}</p>
-            <h1 class="mt-1 text-2xl font-extrabold tracking-tight text-navy-950">{{ $article->title }}</h1>
+            <h1 class="mt-1 text-xl font-extrabold tracking-tight break-words text-navy-950 sm:text-2xl">{{ $article->title }}</h1>
             <div class="mt-2 flex flex-wrap items-center gap-2">
                 <span class="ws-badge bg-navy-50 text-navy-700 ring-navy-100">{{ $article->type }}</span>
                 @include('kms.kodifikasi.artikel._status-badge')
+                {{-- Tag → Pencarian dengan filter tag --}}
+                @foreach ($article->tags as $tag)
+                    <a href="{{ route('kms.kodifikasi.pencarian', ['tag' => $tag->name]) }}" class="ws-badge bg-slate-100 text-slate-600 ring-slate-200 hover:bg-slate-200">#{{ $tag->name }}</a>
+                @endforeach
             </div>
             <p class="mt-2 text-xs text-slate-500">
                 Penulis: {{ $article->author->name }}
@@ -51,8 +64,8 @@
                 <h2 class="font-bold text-navy-950">Dokumen Terkait</h2>
                 @forelse ($article->documents as $document)
                     <a href="{{ route('kms.kodifikasi.dokumen.show', $document) }}"
-                       class="mt-2 mr-2 inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 py-1 text-sm font-medium text-slate-800 hover:bg-slate-200">
-                        <x-icon name="document" class="size-4" /> {{ $document->title }} (v{{ $document->current_version }})
+                       class="mt-2 mr-2 inline-flex max-w-full items-start gap-1.5 rounded-lg bg-slate-100 px-2.5 py-1 text-sm font-medium text-slate-800 hover:bg-slate-200">
+                        <x-icon name="document" class="mt-0.5 size-4 shrink-0" /> <span class="break-words">{{ $document->title }} (v{{ $document->current_version }})</span>
                     </a>
                 @empty
                     <p class="mt-1 text-sm text-slate-400">—</p>
@@ -80,17 +93,7 @@
             @endif
         </article>
 
-        <aside class="space-y-4">
-            <div class="ws-card p-5">
-                <h2 class="text-sm font-semibold text-slate-500">Tag</h2>
-                <div class="mt-2 flex flex-wrap gap-1.5">
-                    @forelse ($article->tags as $tag)
-                        <span class="ws-badge bg-slate-100 text-slate-700 ring-slate-200">{{ $tag->name }}</span>
-                    @empty
-                        <span class="text-sm text-slate-400">—</span>
-                    @endforelse
-                </div>
-            </div>
+        <aside @class(['space-y-4', 'order-first lg:order-none' => $actionsFirst])>
 
             {{-- Umpan balik (F-11, Gbr 3.16) --}}
             @can('feedback', $article)
@@ -178,6 +181,7 @@
                     @endcan
                 </div>
             @endif
+
         </aside>
     </div>
 @endsection

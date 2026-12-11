@@ -167,7 +167,8 @@ class ArtikelTest extends TestCase
         $article->tags()->attach($tag = Tag::create(['name' => 'PEB']));
         $article->documents()->attach($document);
 
-        $this->actingAs($this->admin)->delete(self::BASE.'/'.$article->id)->assertRedirect(route('kms.kodifikasi.artikel.index'));
+        // artikel milik Admin sendiri → kembali ke tab "Artikel Saya"
+        $this->actingAs($this->admin)->delete(self::BASE.'/'.$article->id)->assertRedirect(route('kms.kodifikasi.artikel.index', ['tab' => 'saya']));
 
         $this->assertModelMissing($article);
         $this->assertDatabaseCount('article_tag', 0);
@@ -281,8 +282,11 @@ class ArtikelTest extends TestCase
         foreach ([User::ROLE_PEGAWAI, User::ROLE_SUPERVISOR] as $role) {
             $this->actingAs($this->user($role));
 
-            $this->get(self::BASE)->assertOk()->assertSee('Artikel Terbit')->assertDontSee(['Artikel draf', 'Artikel menunggu_verifikasi', 'Artikel revisi', 'Artikel ditolak', 'Tulis Artikel']);
+            $this->get(self::BASE)->assertOk()->assertSee(['Artikel Terbit', 'Tulis Artikel'])->assertDontSee(['Artikel draf', 'Artikel menunggu_verifikasi', 'Artikel revisi', 'Artikel ditolak', 'Perlu Verifikasi']);
             $this->get(self::BASE.'?status=draf')->assertDontSee('Artikel draf');
+            // tab khusus Admin diabaikan → kembali ke tab Terbit
+            $this->get(self::BASE.'?tab=semua')->assertSee('Artikel Terbit')->assertDontSee('Artikel draf');
+            $this->get(self::BASE.'?tab=verifikasi')->assertDontSee('Artikel menunggu_verifikasi');
             $this->get(self::BASE.'/'.$published->id)->assertOk()->assertDontSee(['Keputusan Verifikasi', 'Terbitkan Langsung']);
 
             foreach ($hidden as $article) {
@@ -317,7 +321,10 @@ class ArtikelTest extends TestCase
         $this->article(Article::STATUS_TERBIT, ['title' => 'Artikel Terbit']);
         $this->article(Article::STATUS_MENUNGGU, ['title' => 'Artikel Menunggu']);
 
-        $this->actingAs($this->admin)->get(self::BASE)->assertOk()->assertSee(['Artikel Terbit', 'Artikel Menunggu', 'Tulis Artikel']);
+        $this->actingAs($this->admin)->get(self::BASE)->assertOk()->assertSee(['Artikel Terbit', 'Tulis Artikel', 'Perlu Verifikasi'])->assertDontSee('Artikel Menunggu');
+        $this->get(self::BASE.'?tab=verifikasi')->assertSee('Artikel Menunggu')->assertDontSee('Artikel Terbit');
+        $this->get(self::BASE.'?tab=semua')->assertSee(['Artikel Terbit', 'Artikel Menunggu', 'Semua status']);
+        // tautan lama ?status=… (mis. dari Beranda) membuka tab Semua dengan filter status
         $this->get(self::BASE.'?status=menunggu_verifikasi')->assertSee('Artikel Menunggu')->assertDontSee('Artikel Terbit');
     }
 

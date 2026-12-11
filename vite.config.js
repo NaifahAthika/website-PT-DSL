@@ -6,7 +6,7 @@ import tailwindcss from '@tailwindcss/vite';
 export default defineConfig({
     plugins: [
         laravel({
-            input: ['resources/css/app.css', 'resources/js/app.js', 'resources/js/kms-personalisasi.js'],
+            input: ['resources/css/app.css', 'resources/js/app.js', 'resources/js/kms-personalisasi.js', 'resources/js/kms-kodifikasi.js'],
             refresh: true,
             fonts: [
                 bunny('Inter', {

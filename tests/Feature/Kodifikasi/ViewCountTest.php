@@ -78,7 +78,7 @@ class ViewCountTest extends TestCase
 
         foreach ([
             '/kms-kodifikasi/artikel', '/kms-kodifikasi/artikel?q=Artikel', '/kms-kodifikasi/pencarian?q=Artikel',
-            '/kms-kodifikasi/kontribusi', '/kms-kodifikasi/beranda', '/kms-kodifikasi/artikel/'.$article->id.'/ubah',
+            '/kms-kodifikasi/artikel?tab=saya', '/kms-kodifikasi/beranda', '/kms-kodifikasi/artikel/'.$article->id.'/ubah',
         ] as $url) {
             $this->get($url)->assertOk();
         }

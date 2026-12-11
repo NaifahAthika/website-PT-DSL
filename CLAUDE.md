@@ -42,6 +42,12 @@ artikel Terbit dari Kodifikasi sebagai panduan kerja.
   `app/Http/Requests/Kms/Kodifikasi/*`, rute `routes/kms-kodifikasi.php`, view `resources/views/kms/kodifikasi/*`
   dengan layout `layouts/repository.blade.php`, ekspor laporan `app/Exports/Kodifikasi/*`.
 - `/kms-kodifikasi` mengarah ke Beranda (`kms.kodifikasi.beranda`). Middleware `ResolveRepositoryUser` menolak akun nonaktif.
+- **Tata letak** (`layouts/repository.blade.php`): sidebar tetap di `lg`, menu laci di HP (`resources/js/kms-kodifikasi.js`),
+  bar atas berisi **satu kotak Pencarian Pengetahuan** (F-09) untuk semua halaman → `/pencarian` (filter lanjutan di sana).
+  Halaman jelajah (Artikel, Dokumen, Glosarium) hanya punya filter kategori/jenis/huruf — jangan menambah kotak cari lagi.
+- **Artikel Pengetahuan** = satu halaman bertab (`?tab=`): `terbit`, `saya` (pengganti Kontribusi Saya; `/kontribusi`
+  dialihkan ke sini), dan khusus Admin `verifikasi` & `semua` (+ filter status). Daftar memakai baris bersama
+  `artikel/_row` & `dokumen/_row` (tanpa tabel agar rapi di HP); jangan membuat halaman daftar artikel baru.
 - **Status artikel**: Draf → Menunggu Verifikasi → Terbit / Revisi / Ditolak (final). Verifikator hanya Admin/KM;
   Admin boleh langsung menerbitkan artikelnya sendiri. Semua pengguna boleh berkontribusi; penulis mengubah Draf/Revisi miliknya.
 - Umpan balik (rating 1–5) hanya pada artikel Terbit, satu per pengguna per artikel. Glosarium & kategori dikelola Admin.

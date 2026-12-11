@@ -36,7 +36,7 @@
                 <textarea id="description" name="description" rows="3" maxlength="500" class="ws-input">{{ old('description', $category?->description) }}</textarea>
             </div>
 
-            <div class="flex justify-end gap-2">
+            <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                 <a href="{{ route('kms.kodifikasi.kategori.index') }}" class="ws-btn ws-btn-secondary">Batal</a>
                 <button type="submit" class="ws-btn ws-btn-primary">Simpan Kategori</button>
             </div>
