@@ -7,8 +7,7 @@
 | Dimuat dari routes/web.php di dalam grup middleware 'auth'.
 | Nama rute berawalan "kms.kodifikasi." (halaman depan = "kms.kodifikasi").
 |
-| ResolveRepositoryUser memetakan akun login ke tabel users MySQL lewat email
-| (selama login masih memakai akun placeholder JSON). Halaman depan (/kms-kodifikasi)
+| ResolveRepositoryUser menolak akun yang tidak aktif. Halaman depan (/kms-kodifikasi)
 | hanya mengarahkan ke Beranda; pemeriksaan akun repositori terjadi di Beranda.
 */
 

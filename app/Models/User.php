@@ -66,4 +66,15 @@ class User extends Authenticatable
             default => 'Pegawai',
         };
     }
+
+    /** Nama depan (sapaan & @mention modul Personalisasi) */
+    public function firstName(): string
+    {
+        return strtok($this->name, ' ');
+    }
+
+    public function initials(): string
+    {
+        return collect(explode(' ', $this->name))->map(fn ($w) => mb_substr($w, 0, 1))->take(2)->implode('');
+    }
 }

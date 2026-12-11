@@ -89,13 +89,13 @@
 
                 <p class="mt-8 text-center text-sm text-slate-500">Lupa kata sandi? Hubungi Divisi Konsultasi & System.</p>
 
-                {{-- Akun placeholder (sementara, sebelum database dibuat) — tidak tampil di production --}}
-                @if (config('auth.providers.users.driver') === 'kms-demo' && ! app()->isProduction())
+                {{-- Akun uji dari Database\Seeders\UserSeeder — tidak tampil di production --}}
+                @if (! app()->isProduction())
                     <details class="mt-8 rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-4 text-sm" open>
-                        <summary class="cursor-pointer font-semibold text-navy-900">Akun uji (data sementara)</summary>
+                        <summary class="cursor-pointer font-semibold text-navy-900">Akun uji (data seeder)</summary>
                         <p class="mt-2 text-xs text-slate-500">Klik salah satu akun untuk mengisi form otomatis.</p>
                         <ul class="mt-3 space-y-1.5">
-                            @foreach (config('kms.seed.users') as $demo)
+                            @foreach (\Database\Seeders\UserSeeder::ACCOUNTS as $demo)
                                 <li>
                                     <button type="button" data-fill-login data-email="{{ $demo['email'] }}" data-password="{{ $demo['password'] }}"
                                             class="flex w-full cursor-pointer items-center justify-between gap-3 rounded-lg bg-white px-3 py-2 text-left ring-1 ring-slate-200 transition hover:ring-navy-400">

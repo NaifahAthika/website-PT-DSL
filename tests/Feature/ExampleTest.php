@@ -2,10 +2,13 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class ExampleTest extends TestCase
 {
+    use RefreshDatabase;
+
     public function test_company_profile_renders_all_sections(): void
     {
         $this->get('/')
@@ -53,6 +56,8 @@ class ExampleTest extends TestCase
 
     public function test_employee_can_login_and_choose_portal(): void
     {
+        $this->seed(); // akun uji dari UserSeeder
+
         $this->post('/login', ['email' => 'rina@dsl.co.id', 'password' => 'pegawai123'])
             ->assertRedirect(route('portal'));
 

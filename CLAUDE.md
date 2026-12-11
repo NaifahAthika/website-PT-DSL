@@ -8,34 +8,67 @@ Website company profile + Knowledge Management System (KMS) untuk PT. Danatrans 
 | # | Bagian | Rute | Status |
 |---|--------|------|--------|
 | 1 | Company Profile (landing publik) | `/` (`home`) | ✅ Selesai |
-| – | Login pegawai | `/login` (`login`), `POST /logout` (`logout`) | ✅ Auth sesi Laravel (akun placeholder) |
+| – | Login pegawai | `/login` (`login`), `POST /logout` (`logout`) | ✅ Auth sesi Laravel, tabel `users` (MySQL) |
 | – | Pilih portal (setelah login) | `/portal` (`portal`) | ✅ Selesai |
-| 2 | KMS Strategi Kodifikasi — Repositori SOP, Artikel Pengetahuan, Glosarium | `/kms-kodifikasi` (`kms.kodifikasi`) | ⏳ Placeholder (auth) |
-| 3 | KMS Strategi Personalisasi — Penugasan Kerja, Kanban Progres, Diskusi Tugas | `/kms-personalisasi` (`kms.personalisasi.*`) | ✅ Dibangun (data placeholder JSON) |
+| 2 | KMS Strategi Kodifikasi — Repositori Dokumen, Artikel Pengetahuan, Glosarium | `/kms-kodifikasi` (`kms.kodifikasi.*`) | ✅ Dibangun (MySQL) |
+| 3 | KMS Strategi Personalisasi — Penugasan Kerja, Kanban Progres, Diskusi Tugas | `/kms-personalisasi` (`kms.personalisasi.*`) | ✅ Dibangun (MySQL) |
 
 **Aturan akses:** website publik (`/`) untuk siapa saja (customer & pegawai) dan **tidak boleh menampilkan
 tautan ke portal KMS**. Portal KMS hanya dipilih dari `/portal` setelah login (middleware `auth`).
-**Pembagian kerja:** Bagian 3 dikerjakan Naifah (skripsi: spesifikasi F-01..F-16, NF-01..NF-05, uji BB-01..BB-06).
-Bagian 2 dikerjakan rekan tim — **jangan membangun Bagian 2**; Bagian 3 hanya menautkan SOP (contoh SOP di `config/kms.php`).
+
+**Pembagian kerja:** Bagian 2 dikerjakan Irsyad (skripsi: F-01..F-14, NF-01..NF-06). Bagian 3 dikerjakan Naifah
+(F-01..F-16, NF-01..NF-05, uji BB-01..BB-06). **Jangan mengubah logika modul rekan tanpa persetujuan pemiliknya.**
+Tabel `users` & `categories` dipakai bersama. Integrasi kedua modul (F-12) lewat `task_knowledge_links`: tugas menautkan
+artikel Terbit dari Kodifikasi sebagai panduan kerja.
+
+## Database & data contoh
+
+- **MySQL** `dsl_db` (lihat `.env`). Tes memakai SQLite in-memory (`phpunit.xml`).
+- **Seluruh data contoh dibuat oleh seeder** (`database/seeders`): `UserSeeder` (akun uji) → `CategorySeeder`
+  (kategori bersama) → `KodifikasiSeeder` (artikel, dokumen + berkas PDF, glosarium, umpan balik, log aktivitas) →
+  `PersonalisasiSeeder` (tugas, riwayat, catatan blok, komentar, lampiran, notifikasi). Urutan menentukan id.
+  Buat ulang / reset: `php artisan migrate:fresh --seed` (menghapus semua data di database).
+- **Akun uji** (`UserSeeder::ACCOUNTS`, juga ditampilkan di halaman login bila bukan production):
+  `budi@dsl.co.id` / `supervisor123` (Supervisor); `rina@`, `dimas@`, `andi@dsl.co.id` / `pegawai123` (Pegawai);
+  `sari@dsl.co.id` nonaktif; `km.uji@dsl.co.id` / `ujikodifikasi123` (Admin / Knowledge Manager).
+- **Peran** (`users.role`): `admin` (Knowledge Manager) | `supervisor` | `pegawai`; kolom `position`, `is_active`.
+  Akun dinonaktifkan, tidak dihapus. Auth provider `active-eloquent` (`App\Auth\ActiveUserProvider`) menolak akun
+  nonaktif saat login dan mengakhiri sesinya pada request berikutnya.
+
+## Bagian 2 — KMS Kodifikasi (Repositori Pengetahuan)
+
+- Kode: model `app/Models/*` (Category 2 tingkat, Document + DocumentVersion, KnowledgeArticle, Tag, Glossary, Feedback,
+  ActivityLog), policy `app/Policies/*`, controller `app/Http/Controllers/Kms/Kodifikasi/*`, request
+  `app/Http/Requests/Kms/Kodifikasi/*`, rute `routes/kms-kodifikasi.php`, view `resources/views/kms/kodifikasi/*`
+  dengan layout `layouts/repository.blade.php`, ekspor laporan `app/Exports/Kodifikasi/*`.
+- `/kms-kodifikasi` mengarah ke Beranda (`kms.kodifikasi.beranda`). Middleware `ResolveRepositoryUser` menolak akun nonaktif.
+- **Status artikel**: Draf → Menunggu Verifikasi → Terbit / Revisi / Ditolak (final). Verifikator hanya Admin/KM;
+  Admin boleh langsung menerbitkan artikelnya sendiri. Semua pengguna boleh berkontribusi; penulis mengubah Draf/Revisi miliknya.
+- Umpan balik (rating 1–5) hanya pada artikel Terbit, satu per pengguna per artikel. Glosarium & kategori dikelola Admin.
+  `view_count` +1 setiap detail artikel Terbit dibuka. Laporan (Excel/PDF) khusus Admin.
+- `GET /kms-kodifikasi/panduan` (JSON): artikel Terbit + dokumen untuk dipilih sebagai panduan tugas (F-12 sisi Kodifikasi).
+- Unggahan: disk `local` (privat), pdf/docx/xlsx/jpg/png maks 10 MB (`config/kodifikasi.php`, asumsi menunggu
+  konfirmasi perusahaan). Catatan: `upload_max_filesize` PHP Herd bawaan 2 MB — naikkan agar sesuai.
+- Tes: `tests/Feature/Kodifikasi/*`.
 
 ## Bagian 3 — KMS Personalisasi ("DSL Workspace")
 
-- **Belum ada database.** Login & data memakai *database placeholder* JSON (`storage/app/kms-demo/store.json`,
-  `App\Services\Kms\DemoStore`, tabel meniru ERD skripsi: users, categories, tasks, task_assignees, task_blocks,
-  task_attachments, task_knowledge_links, task_comments, task_activities, notifications). Isi awal dari `config/kms.php`
-  (`seed`); reset: `php artisan kms:reset-demo`. Auth provider `kms-demo` (`App\Auth\DemoUserProvider`, `DemoUser`),
-  dipilih lewat `AUTH_USER_DRIVER` (default `kms-demo`; ganti `eloquent` saat DB siap).
-- **Akun uji:** `budi@dsl.co.id` / `supervisor123` (Supervisor); `rina@`, `dimas@`, `andi@dsl.co.id` / `pegawai123` (Pegawai);
-  `sari@dsl.co.id` nonaktif. Ditampilkan di halaman login bila bukan production.
-- **Peran:** `supervisor` | `pegawai` — middleware `role:supervisor`. Pegawai hanya melihat tugas yang ditugaskan kepadanya.
+- Tabel (migrasi `2026_12_11_100000_create_task_tables`): tasks, task_assignees, task_knowledge_links, task_blocks,
+  task_attachments, task_comments, task_activities, notifications. Kategori tugas = kategori tingkat atas di `categories`.
+- Akses data lewat `App\Services\Kms\KmsStore` (query builder, baris berupa array; kolom JSON `task_blocks.content` &
+  `notifications.data` otomatis di-encode/decode). `Directory` menyediakan pengguna (`App\Models\User`), kategori,
+  dan daftar artikel Terbit untuk "Panduan Kerja (SOP)".
+- **Peran:** middleware `role:supervisor`. Pegawai hanya melihat tugas yang ditugaskan kepadanya. Akun Admin/KM tidak
+  dikelola dari Data Pegawai.
 - **Aturan status** di `TaskService::allowedTransitions()`: Pegawai (penerima) To-Do⇄In Progress→Under Review, tidak pernah
   → Completed; Supervisor Under Review → Completed / In Progress (wajib catatan revisi). Semua perubahan dicatat di task_activities.
-- Kode: `app/Services/Kms/*` (DemoStore, TaskService, Directory, NotificationService, enum TaskStatus/TaskPriority),
+- Kode: `app/Services/Kms/*` (KmsStore, TaskService, Directory, NotificationService, enum TaskStatus/TaskPriority),
   `app/Http/Controllers/Kms/Personalisasi/*`, rute `routes/kms-personalisasi.php`, view `resources/views/kms/personalisasi/*`
   dengan layout `layouts/workspace.blade.php` + komponen `<x-kms.*>`; JS `resources/js/kms-personalisasi.js`
   (SortableJS kanban, Editor.js catatan blok + "Kendala"), CSS kelas `.ws-*` di `app.css`. Laporan: Laravel Excel + DomPDF.
 - Lampiran: disk `local` (privat), tipe pdf/jpg/png/docx/xlsx maks 5 MB (`config/kms.php`).
-- Tes: `tests/Feature/KmsPersonalisasiTest.php`; `tests/TestCase.php` memakai store JSON & disk terpisah (data demo aman).
+- Tes: `tests/Feature/KmsPersonalisasiTest.php` (RefreshDatabase + seeder). `tests/TestCase.php` memalsukan disk `local`
+  dan menyediakan `actingAsDemo($email)` untuk login sebagai akun seeder.
 
 ## Tech stack
 
@@ -43,23 +76,24 @@ Bagian 2 dikerjakan rekan tim — **jangan membangun Bagian 2**; Bagian 3 hanya 
 - **Tailwind CSS v4** via `@tailwindcss/vite` (tanpa `tailwind.config.js`; tema di `resources/css/app.css` → `@theme`).
 - **Vite** (`laravel-vite-plugin`), font via `@fonts` (bunny, di `vite.config.js`): Inter (teks) +
   Plus Jakarta Sans (`font-display`, otomatis untuk h1–h3).
-- JavaScript vanilla (`resources/js/app.js`): menu mobile, tab ARIA, scrollspy navbar, animasi reveal, tombol kembali ke atas. Belum ada Alpine/Livewire;
-  untuk fitur interaktif KMS (kanban, diskusi) pertimbangkan **Livewire** atau Alpine.js.
-- Database default: SQLite (`database/database.sqlite`). Bisa dipindah ke MySQL (XAMPP tersedia) lewat `.env`.
+- JavaScript vanilla (`resources/js/app.js`): menu mobile, tab ARIA, scrollspy navbar, animasi reveal, tombol kembali ke atas.
+  Modul Personalisasi memakai SortableJS & Editor.js. Belum ada Alpine/Livewire.
+- Database: MySQL (XAMPP) lewat `.env`; tes memakai SQLite in-memory.
 
 ## Menjalankan
 
-PHP di PATH (`C:\xampp\php`) adalah 8.2 — **terlalu lama untuk Laravel 13**. Gunakan PHP Herd:
+PHP di PATH (`C:\xampp\php`) adalah 8.2 — **terlalu lama untuk Laravel 13**. Gunakan PHP Herd
+(`%USERPROFILE%\.config\herd\bin\php84\php.exe`, mis. `C:\Users\<nama>\.config\herd\bin\php84\php.exe`):
 
 ```sh
-# PHP 8.4 Herd
-C:\Users\ASUS\.config\herd\bin\php84\php.exe artisan serve      # http://127.0.0.1:8000
+php84\php.exe artisan migrate:fresh --seed   # pertama kali / reset data contoh (MySQL harus menyala)
+php84\php.exe artisan serve                  # http://127.0.0.1:8000
 npm run dev     # Vite dev server (hot reload), atau
 npm run build   # build aset produksi ke public/build
-C:\Users\ASUS\.config\herd\bin\php84\php.exe artisan test
+php84\php.exe artisan test
 ```
 
-Composer: `php84\php.exe C:\Users\ASUS\.config\herd\bin\composer.phar <cmd>`.
+Composer: `php84\php.exe %USERPROFILE%\.config\herd\bin\composer.phar <cmd>`.
 
 ## Arsitektur & konvensi
 
@@ -68,12 +102,20 @@ app/Http/Controllers/
   CompanyProfileController.php        # Bagian 1
   Auth/LoginController.php            # login/logout pegawai (Auth::attempt, throttle 6/menit)
   PortalController.php                # halaman pilih portal setelah login
-  Kms/KodifikasiController.php        # Bagian 2 (placeholder)
+  Kms/KodifikasiController.php        # /kms-kodifikasi → redirect ke Beranda Kodifikasi
+  Kms/Kodifikasi/*                    # Bagian 2 (Beranda, Kategori, Dokumen, Versi, Artikel, Status, Kontribusi, Pencarian, Glosarium, Umpan Balik, Laporan, Panduan)
   Kms/Personalisasi/*                 # Bagian 3 (Beranda, Tugas, Kanban, Kalender, Catatan, Diskusi, Lampiran, Notifikasi, Pegawai, Laporan)
+app/Auth/ActiveUserProvider.php       # provider login: tabel users, hanya akun aktif
+app/Models/                           # User + model Kodifikasi
+app/Services/Kms/                     # layanan Personalisasi
 config/company.php                    # SELURUH konten company profile (layanan, alur, organisasi, dsb.)
+config/kodifikasi.php | config/kms.php  # pengaturan unggahan & jenis dokumen/artikel | lampiran & pengingat tenggat
+database/migrations | database/seeders  # skema (ERD Gabungan) | seluruh data contoh
 resources/views/
   layouts/app.blade.php               # layout publik (navbar + footer); @section('transparent_header', true) untuk hero foto
-  layouts/internal.blade.php          # layout area pegawai (header + nama user + Keluar) — portal & modul KMS
+  layouts/internal.blade.php          # layout area pegawai (header + nama user + Keluar) — portal
+  layouts/repository.blade.php        # layout Kodifikasi
+  layouts/workspace.blade.php         # layout Personalisasi
   partials/head.blade.php             # <head> bersama (meta, @fonts, @vite)
   partials/navbar.blade.php           # navbar publik + menu mobile (tanpa tautan portal KMS)
   partials/footer.blade.php           # CTA lokasi, alamat, navigasi (#kontak)
@@ -87,7 +129,7 @@ resources/views/
   auth/login.blade.php                # halaman login mandiri (split foto + form)
   portal/index.blade.php              # 2 kartu besar: Portal Pengetahuan & Portal Penugasan
 public/images/                        # foto (Unsplash, unduhan lokal) — path dirujuk dari config/company.php
-routes/web.php                        # publik | guest (login) | auth (portal, kms-*)
+routes/web.php                        # publik | guest (login) | auth (portal) + require kms-kodifikasi.php & kms-personalisasi.php
 ```
 
 - **Konten** company profile diubah di `config/company.php`, bukan di view. Kelak bisa dipindah ke DB.
@@ -110,20 +152,11 @@ routes/web.php                        # publik | guest (login) | auth (portal, k
 - Selalu pakai `route('nama')` untuk tautan, jangan hardcode URL.
 - Responsif mobile-first; navbar collapse di bawah `lg`, bar portal tersembunyi di bawah `md` (pindah ke menu mobile).
 
-## Rencana perluasan modul KMS
+## Konvensi modul KMS
 
-Saat membangun Bagian 2 & 3, ikuti pola yang sudah disiapkan:
-
-- **Rute**: tambahkan di dalam grup `Route::prefix('kms-kodifikasi')->name('kms.kodifikasi')` /
-  `kms-personalisasi` di `routes/web.php` (sudah di dalam grup middleware `auth`).
-  Bila rute membesar, pecah ke `routes/kms-kodifikasi.php` & `routes/kms-personalisasi.php`.
-- **Controller**: `app/Http/Controllers/Kms/Kodifikasi/*` (SopController, ArtikelController, GlosariumController)
-  dan `app/Http/Controllers/Kms/Personalisasi/*` (TugasController, KanbanController, DiskusiController).
-- **Model**: `app/Models/Kms/...` dengan migrasi berawalan tabel `kms_` (mis. `kms_sops`, `kms_articles`,
-  `kms_glossaries`, `kms_tasks`, `kms_task_comments`).
-- **View**: `resources/views/kms/kodifikasi/...`, `resources/views/kms/personalisasi/...`, memakai
-  `layouts/internal.blade.php` (bisa ditambah sidebar) — layout publik `layouts/app.blade.php` tetap untuk Bagian 1.
-- **Autentikasi & peran**: login sesi sudah ada (tabel `users`). Berikutnya tambahkan kolom peran/divisi pada `users`. Peran mengikuti struktur
-  organisasi (Direktur, Manager, Kepala Divisi, Operasional) untuk hak akses penugasan & persetujuan SOP.
+- **Nama tabel** mengikuti ERD Gabungan skripsi (tanpa awalan `kms_`). Perubahan skema = migrasi baru (jangan mengubah
+  migrasi lama), lalu perbarui seeder terkait agar `migrate:fresh --seed` tetap jalan dan tes tetap lulus.
+- **Data contoh baru** ditambahkan ke seeder, bukan ke config atau dibuat manual di database.
+- **Rute** modul ada di `routes/kms-kodifikasi.php` & `routes/kms-personalisasi.php` (di dalam grup middleware `auth`).
 - Divisi (Konsultasi & System, Ekspor, Impor, Keuangan, Truck) beserta kepala & anggotanya sudah ada di `config/company.php`
   → kandidat tabel master `divisions` yang dipakai bersama kedua modul KMS.

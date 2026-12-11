@@ -2,7 +2,7 @@
 
 namespace App\Services\Kms;
 
-use App\Auth\DemoUser;
+use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
@@ -20,7 +20,7 @@ class TaskService
     public const BLOCK_TYPES = ['paragraph', 'header', 'list', 'checklist', 'warning', 'delimiter'];
 
     public function __construct(
-        private readonly DemoStore $store,
+        private readonly KmsStore $store,
         private readonly Directory $directory,
         private readonly NotificationService $notifications,
     ) {}
@@ -44,18 +44,18 @@ class TaskService
     }
 
     /** Tugas yang boleh dilihat: Supervisor → semua; Pegawai → tugas yang ditugaskan kepadanya */
-    public function visibleTo(DemoUser $user): Collection
+    public function visibleTo(User $user): Collection
     {
         return $user->isSupervisor() ? $this->all() : $this->assignedTo($user);
     }
 
-    public function assignedTo(DemoUser $user): Collection
+    public function assignedTo(User $user): Collection
     {
         return $this->all()->filter(fn ($t) => in_array((int) $user->id, $t['assignee_ids'], true))->values();
     }
 
     /** Halaman "Tugas Saya" (F-07): Supervisor → tugas yang ia buat; Pegawai → tugas yang ia terima */
-    public function mine(DemoUser $user): Collection
+    public function mine(User $user): Collection
     {
         return $user->isSupervisor()
             ? $this->all()->where('created_by', $user->id)->values()
@@ -68,7 +68,7 @@ class TaskService
     }
 
     /** Ambil tugas untuk $user; 404 bila tidak ada, 403 bila bukan haknya */
-    public function findForUser(DemoUser $user, int $id): array
+    public function findForUser(User $user, int $id): array
     {
         $task = $this->find($id) ?? abort(404, 'Tugas tidak ditemukan.');
 
@@ -77,12 +77,12 @@ class TaskService
         return $task;
     }
 
-    public function canView(DemoUser $user, array $task): bool
+    public function canView(User $user, array $task): bool
     {
         return $user->isSupervisor() || $this->isAssignee($user, $task);
     }
 
-    public function isAssignee(DemoUser $user, array $task): bool
+    public function isAssignee(User $user, array $task): bool
     {
         return in_array((int) $user->id, $task['assignee_ids'], true);
     }
@@ -127,7 +127,7 @@ class TaskService
      | Membuat, mengubah, menghapus (F-03, F-04, F-05) — khusus Supervisor
      * ===================================================================== */
 
-    public function create(DemoUser $by, array $data): array
+    public function create(User $by, array $data): array
     {
         $task = $this->store->transaction(function () use ($by, $data) {
             $now = now()->format('Y-m-d H:i:s');
@@ -158,7 +158,7 @@ class TaskService
         return $this->find($task['id']);
     }
 
-    public function update(DemoUser $by, int $id, array $data): void
+    public function update(User $by, int $id, array $data): void
     {
         $this->store->transaction(function () use ($by, $id, $data) {
             $before = $this->find($id);
@@ -211,7 +211,7 @@ class TaskService
      *
      * @return TaskStatus[]
      */
-    public function allowedTransitions(DemoUser $user, array $task): array
+    public function allowedTransitions(User $user, array $task): array
     {
         $from = $task['status'];
 
@@ -230,7 +230,7 @@ class TaskService
         };
     }
 
-    public function changeStatus(DemoUser $user, int $id, TaskStatus $to, ?string $note = null): array
+    public function changeStatus(User $user, int $id, TaskStatus $to, ?string $note = null): array
     {
         return $this->store->transaction(function () use ($user, $id, $to, $note) {
             $task = $this->find($id) ?? throw new TaskTransitionException('Tugas tidak ditemukan.');
@@ -266,7 +266,7 @@ class TaskService
         });
     }
 
-    private function denialMessage(DemoUser $user, array $task, TaskStatus $to): string
+    private function denialMessage(User $user, array $task, TaskStatus $to): string
     {
         return match (true) {
             ! $user->isSupervisor() && $to === TaskStatus::Completed => 'Hanya Supervisor yang dapat menyetujui tugas menjadi Completed.',
@@ -293,12 +293,12 @@ class TaskService
         return ['blocks' => $this->blocks($taskId)->map(fn ($b) => ['type' => $b['type'], 'data' => $b['content']])->all()];
     }
 
-    public function canEditBlocks(DemoUser $user, array $task): bool
+    public function canEditBlocks(User $user, array $task): bool
     {
         return $user->isPegawai() && $this->isAssignee($user, $task) && $task['status'] !== TaskStatus::Completed;
     }
 
-    public function saveBlocks(DemoUser $user, array $task, array $blocks): void
+    public function saveBlocks(User $user, array $task, array $blocks): void
     {
         if (! $this->canEditBlocks($user, $task)) {
             throw new TaskTransitionException('Catatan hanya dapat diubah oleh penerima tugas selama tugas belum Completed.', 'blocks');
@@ -371,7 +371,7 @@ class TaskService
     public function participants(array $task): Collection
     {
         return $this->directory->users()
-            ->filter(fn (DemoUser $u) => $u->is_active && ($u->isSupervisor() || in_array((int) $u->id, $task['assignee_ids'], true) || (int) $u->id === (int) $task['created_by']))
+            ->filter(fn (User $u) => $u->is_active && ($u->isSupervisor() || in_array((int) $u->id, $task['assignee_ids'], true) || (int) $u->id === (int) $task['created_by']))
             ->values();
     }
 
@@ -384,7 +384,7 @@ class TaskService
             ->values();
     }
 
-    public function addComment(DemoUser $user, array $task, string $body): array
+    public function addComment(User $user, array $task, string $body): array
     {
         if (! $this->canView($user, $task)) {
             throw new TaskTransitionException('Anda tidak dapat berdiskusi pada tugas ini.', 'body');
@@ -414,13 +414,13 @@ class TaskService
         preg_match_all('/@([\p{L}][\p{L}\-]*)/u', $body, $m);
         $names = collect($m[1])->map(fn ($n) => mb_strtolower($n))->unique();
 
-        return $this->participants($task)->filter(fn (DemoUser $u) => $names->contains(mb_strtolower($u->firstName())))->values();
+        return $this->participants($task)->filter(fn (User $u) => $names->contains(mb_strtolower($u->firstName())))->values();
     }
 
     /** Escape isi komentar lalu sorot @mention yang valid */
     public function renderComment(string $body, array $task): string
     {
-        $valid = $this->participants($task)->map(fn (DemoUser $u) => mb_strtolower($u->firstName()))->all();
+        $valid = $this->participants($task)->map(fn (User $u) => mb_strtolower($u->firstName()))->all();
 
         return nl2br(preg_replace_callback('/@([\p{L}][\p{L}\-]*)/u', fn ($m) => in_array(mb_strtolower($m[1]), $valid, true)
             ? '<span class="rounded bg-blue-50 px-1 font-semibold text-blue-700">'.$m[0].'</span>'
@@ -445,7 +445,7 @@ class TaskService
         return $this->store->find('task_attachments', $id);
     }
 
-    public function storeAttachment(DemoUser $user, array $task, UploadedFile $file, string $kind): array
+    public function storeAttachment(User $user, array $task, UploadedFile $file, string $kind): array
     {
         if ($kind === 'reference' && ! $user->isSupervisor()) {
             throw new TaskTransitionException('Berkas acuan hanya dapat diunggah oleh Supervisor.', 'file');
@@ -476,7 +476,7 @@ class TaskService
         });
     }
 
-    public function canDeleteAttachment(DemoUser $user, array $attachment, array $task): bool
+    public function canDeleteAttachment(User $user, array $attachment, array $task): bool
     {
         if ($task['status'] === TaskStatus::Completed) {
             return false;
@@ -512,12 +512,12 @@ class TaskService
 
     public function knowledgeLinks(array $task): Collection
     {
-        return $this->store->table('sop_articles')->whereIn('id', $task['sop_ids'])->values();
+        return $this->directory->articles($task['sop_ids'])->values();
     }
 
     /* ----------------------------------------------------------- internal */
 
-    private function log(DemoUser $user, int $taskId, ?string $from, ?string $to, ?string $note): void
+    private function log(User $user, int $taskId, ?string $from, ?string $to, ?string $note): void
     {
         $this->store->insert('task_activities', [
             'task_id' => $taskId, 'user_id' => (int) $user->id, 'from_status' => $from, 'to_status' => $to,

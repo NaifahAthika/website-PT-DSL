@@ -2,23 +2,26 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
+/**
+ * Seluruh data contoh KMS (khusus pengembangan & demo). Jalankan pada database kosong:
+ *   php artisan migrate:fresh --seed
+ * Urutan penting: akun → kategori bersama → repositori Kodifikasi → tugas Personalisasi.
+ * Ganti kata sandi akun uji sebelum dipakai di server sungguhan.
+ */
 class DatabaseSeeder extends Seeder
 {
     use WithoutModelEvents;
 
-    /**
-     * Akun demo pegawai untuk mengakses portal KMS (khusus pengembangan).
-     * Ganti kata sandi sebelum dipakai di server sungguhan.
-     */
     public function run(): void
     {
-        User::updateOrCreate(
-            ['email' => 'admin@danatrans.test'],
-            ['name' => 'Admin Danatrans', 'password' => 'password'],
-        );
+        $this->call([
+            UserSeeder::class,
+            CategorySeeder::class,
+            KodifikasiSeeder::class,
+            PersonalisasiSeeder::class,
+        ]);
     }
 }

@@ -2,7 +2,7 @@
 
 namespace App\Services\Kms;
 
-use App\Auth\DemoUser;
+use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 
@@ -20,7 +20,7 @@ class NotificationService
         'deadline' => ['icon' => 'clock', 'label' => 'Tenggat'],
     ];
 
-    public function __construct(private readonly DemoStore $store) {}
+    public function __construct(private readonly KmsStore $store) {}
 
     public function notify(int $userId, string $type, int $taskId, ?int $actorId, string $message, array $extra = []): void
     {
@@ -43,7 +43,7 @@ class NotificationService
         });
     }
 
-    public function forUser(DemoUser $user): Collection
+    public function forUser(User $user): Collection
     {
         return $this->store->table('notifications')
             ->where('user_id', $user->id)
@@ -55,12 +55,12 @@ class NotificationService
             ->values();
     }
 
-    public function unreadCount(DemoUser $user): int
+    public function unreadCount(User $user): int
     {
         return $this->store->table('notifications')->where('user_id', $user->id)->whereNull('read_at')->count();
     }
 
-    public function find(DemoUser $user, int $id): ?array
+    public function find(User $user, int $id): ?array
     {
         $row = $this->store->find('notifications', $id);
 
@@ -72,7 +72,7 @@ class NotificationService
         $this->store->update('notifications', $id, ['read_at' => now()->format('Y-m-d H:i:s')]);
     }
 
-    public function markAllRead(DemoUser $user): void
+    public function markAllRead(User $user): void
     {
         $this->store->transaction(function () use ($user) {
             foreach ($this->store->table('notifications')->where('user_id', $user->id)->whereNull('read_at') as $n) {
@@ -85,7 +85,7 @@ class NotificationService
      * Buat pengingat untuk tugas milik $user yang belum selesai dan tenggatnya
      * ≤ N hari lagi (termasuk yang sudah lewat). Satu pengingat per tugas per tanggal tenggat.
      */
-    public function generateDeadlineReminders(DemoUser $user, TaskService $tasks): void
+    public function generateDeadlineReminders(User $user, TaskService $tasks): void
     {
         $limit = now()->startOfDay()->addDays(config('kms.deadline_reminder_days', 1));
 

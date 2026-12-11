@@ -340,12 +340,4 @@ class ArtikelTest extends TestCase
         $this->actingAs($this->admin)->delete('/kms-kodifikasi/kategori/'.$this->category->id)->assertSessionHasErrors('category');
         $this->assertModelExists($this->category);
     }
-
-    public function test_json_login_account_reads_published_articles_through_email_mapping(): void
-    {
-        $this->article(Article::STATUS_TERBIT, ['title' => 'Artikel Terbit']);
-        User::factory()->create(['email' => 'rina@dsl.co.id', 'role' => User::ROLE_PEGAWAI]);
-
-        $this->actingAsDemo('rina@dsl.co.id')->get(self::BASE)->assertOk()->assertSee('Artikel Terbit');
-    }
 }

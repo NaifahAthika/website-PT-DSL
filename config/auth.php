@@ -62,10 +62,10 @@ return [
     */
 
     'providers' => [
-        // Sementara (belum ada database): 'kms-demo' = akun placeholder dari config/kms.php
-        // (App\Auth\DemoUserProvider). Setelah database siap ganti AUTH_USER_DRIVER=eloquent.
+        // 'active-eloquent' = tabel users, akun nonaktif ditolak (App\Auth\ActiveUserProvider).
+        // Akun uji dibuat oleh Database\Seeders\UserSeeder.
         'users' => [
-            'driver' => env('AUTH_USER_DRIVER', 'kms-demo'),
+            'driver' => env('AUTH_USER_DRIVER', 'active-eloquent'),
             'model' => env('AUTH_MODEL', User::class),
         ],
 

@@ -107,7 +107,6 @@ class PanduanTest extends TestCase
     {
         $this->getJson(self::URL)->assertUnauthorized();
         $this->actingAs(User::factory()->create(['is_active' => false]))->getJson(self::URL)->assertForbidden();
-        $this->actingAsDemo('dimas@dsl.co.id')->getJson(self::URL)->assertForbidden();
     }
 
     public function test_reading_the_provider_does_not_change_data(): void

@@ -231,33 +231,12 @@ class DokumenTest extends TestCase
         $this->get(self::BASE)->assertRedirect(route('login'));
     }
 
-    /* -------------------------------------------- jembatan identitas (login JSON → users MySQL) */
+    /* ------------------------------------------------------------------ akses akun */
 
-    public function test_login_account_without_database_record_is_forbidden(): void
+    public function test_inactive_user_is_forbidden(): void
     {
-        // Rina ada di akun placeholder JSON tetapi belum ada di tabel users
-        $this->actingAsDemo('rina@dsl.co.id')->get(self::BASE)
+        $this->actingAs(User::factory()->create(['role' => User::ROLE_ADMIN, 'is_active' => false]))->get(self::BASE)
             ->assertForbidden()
             ->assertSee('belum terdaftar atau tidak aktif di database repositori');
-    }
-
-    public function test_login_account_is_matched_to_database_user_by_email_not_by_id(): void
-    {
-        User::factory()->create(); // geser ID agar ID MySQL ≠ ID JSON
-        $budi = User::factory()->create(['email' => 'budi@dsl.co.id', 'role' => User::ROLE_ADMIN]);
-        $this->assertNotSame(1, $budi->id); // Budi = ID 1 di akun JSON
-
-        $this->actingAsDemo('budi@dsl.co.id');
-        $document = $this->upload();
-
-        $this->assertSame($budi->id, $document->uploaded_by);
-        $this->assertSame($budi->id, $document->currentVersion->uploaded_by);
-    }
-
-    public function test_inactive_database_user_is_forbidden(): void
-    {
-        User::factory()->create(['email' => 'budi@dsl.co.id', 'role' => User::ROLE_ADMIN, 'is_active' => false]);
-
-        $this->actingAsDemo('budi@dsl.co.id')->get(self::BASE)->assertForbidden();
     }
 }

@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Kms\Personalisasi;
 
-use App\Auth\DemoUser;
+use App\Models\User;
 use App\Http\Controllers\Controller;
 use App\Services\Kms\Directory;
 use Illuminate\Contracts\View\View;
@@ -19,8 +19,8 @@ class PegawaiController extends Controller
     {
         $q = trim((string) $request->query('q'));
 
-        $users = $this->directory->users()
-            ->when($q !== '', fn ($c) => $c->filter(fn (DemoUser $u) => Str::contains(mb_strtolower("{$u->name} {$u->email} {$u->position}"), mb_strtolower($q))))
+        $users = $this->directory->users()->reject(fn (User $u) => $u->isAdmin())
+            ->when($q !== '', fn ($c) => $c->filter(fn (User $u) => Str::contains(mb_strtolower("{$u->name} {$u->email} {$u->position}"), mb_strtolower($q))))
             ->sortBy([fn ($a, $b) => $b->is_active <=> $a->is_active, fn ($a, $b) => $a->name <=> $b->name])
             ->values();
 
@@ -41,15 +41,15 @@ class PegawaiController extends Controller
 
     public function edit(int $user): View
     {
-        return view('kms.personalisasi.pegawai.form', ['employee' => $this->directory->user($user) ?? abort(404)]);
+        return view('kms.personalisasi.pegawai.form', ['employee' => $this->employee($user)]);
     }
 
     public function update(Request $request, int $user): RedirectResponse
     {
-        $employee = $this->directory->user($user) ?? abort(404);
+        $employee = $this->employee($user);
         $data = $this->validated($request, $employee);
 
-        if ((int) $employee->id === (int) $request->user()->id && $data['role'] !== DemoUser::SUPERVISOR) {
+        if ((int) $employee->id === (int) $request->user()->id && $data['role'] !== User::ROLE_SUPERVISOR) {
             return back()->withErrors(['role' => 'Anda tidak dapat menurunkan peran akun Anda sendiri.'])->withInput();
         }
 
@@ -61,7 +61,7 @@ class PegawaiController extends Controller
     /** Aktifkan / nonaktifkan akun. Akun nonaktif tidak bisa login dan tidak bisa diberi tugas. */
     public function toggle(Request $request, int $user): RedirectResponse
     {
-        $employee = $this->directory->user($user) ?? abort(404);
+        $employee = $this->employee($user);
 
         if ((int) $employee->id === (int) $request->user()->id) {
             return back()->withErrors(['status' => 'Anda tidak dapat menonaktifkan akun Anda sendiri.']);
@@ -72,7 +72,17 @@ class PegawaiController extends Controller
         return back()->with('status', "Akun {$employee->name} ".($employee->is_active ? 'dinonaktifkan.' : 'diaktifkan kembali.'));
     }
 
-    private function validated(Request $request, ?DemoUser $employee = null): array
+    /** Akun Admin/Knowledge Manager (modul Kodifikasi) tidak dikelola dari Data Pegawai */
+    private function employee(int $id): User
+    {
+        $employee = $this->directory->user($id);
+
+        abort_if(! $employee || $employee->isAdmin(), 404);
+
+        return $employee;
+    }
+
+    private function validated(Request $request, ?User $employee = null): array
     {
         return $request->validate([
             'name' => ['required', 'string', 'max:100'],
@@ -82,7 +92,7 @@ class PegawaiController extends Controller
                 }
             }],
             'position' => ['required', 'string', 'max:100'],
-            'role' => ['required', 'in:'.DemoUser::SUPERVISOR.','.DemoUser::PEGAWAI],
+            'role' => ['required', 'in:'.User::ROLE_SUPERVISOR.','.User::ROLE_PEGAWAI],
             'password' => [$employee ? 'nullable' : 'required', 'string', 'min:8', 'confirmed'],
         ], [], [
             'name' => 'nama', 'position' => 'jabatan', 'role' => 'peran', 'password' => 'kata sandi',

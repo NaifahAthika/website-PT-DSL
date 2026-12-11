@@ -45,10 +45,9 @@ class NavigasiTest extends TestCase
         }
     }
 
-    public function test_portal_login_flow_reaches_the_dashboard_through_the_identity_bridge(): void
+    public function test_portal_login_flow_reaches_the_dashboard(): void
     {
-        // Login JSON (kms-demo) → akun MySQL dengan email yang sama dipakai di repositori
-        User::factory()->create(['email' => 'rina@dsl.co.id', 'role' => User::ROLE_PEGAWAI]);
+        User::factory()->create(['email' => 'rina@dsl.co.id', 'role' => User::ROLE_PEGAWAI, 'password' => 'pegawai123']);
 
         $this->post('/login', ['email' => 'rina@dsl.co.id', 'password' => 'pegawai123'])->assertRedirect(route('portal'));
         $this->get('/portal')->assertOk()->assertSee(route('kms.kodifikasi'), false);
@@ -59,10 +58,17 @@ class NavigasiTest extends TestCase
             ->assertSee(route('portal'), false); // tombol kembali ke pilih portal tetap ada
     }
 
-    public function test_accounts_missing_from_the_repository_database_are_refused_at_the_dashboard(): void
+    public function test_session_ends_when_the_account_is_deactivated(): void
     {
-        // dimas@ ada di akun JSON tetapi tidak di tabel users MySQL
-        $this->actingAsDemo('dimas@dsl.co.id')->get('/kms-kodifikasi')->assertRedirect(route('kms.kodifikasi.beranda'));
-        $this->actingAsDemo('dimas@dsl.co.id')->get('/kms-kodifikasi/beranda')->assertForbidden();
+        $user = User::factory()->create(['email' => 'dimas@dsl.co.id', 'password' => 'pegawai123']);
+        $this->post('/login', ['email' => 'dimas@dsl.co.id', 'password' => 'pegawai123'])->assertRedirect(route('portal'));
+        $this->get('/kms-kodifikasi/beranda')->assertOk();
+
+        $user->update(['is_active' => false]);
+        $this->app['auth']->forgetGuards(); // request berikutnya memuat ulang akun dari database
+
+        $this->get('/kms-kodifikasi/beranda')->assertRedirect(route('login'));
+        $this->from('/login')->post('/login', ['email' => 'dimas@dsl.co.id', 'password' => 'pegawai123'])
+            ->assertSessionHasErrors(['email' => 'Akun Anda sedang dinonaktifkan. Hubungi Supervisor.']);
     }
 }

@@ -2,7 +2,7 @@
 
 namespace App\Http\Middleware;
 
-use App\Auth\DemoUser;
+use App\Models\User;
 use App\Services\Kms\NotificationService;
 use App\Services\Kms\TaskService;
 use Closure;
@@ -11,7 +11,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Membuat notifikasi "tenggat mendekat" (F-13) saat pegawai membuka modul.
- * Dilakukan saat request (bukan scheduler) karena belum ada database/queue.
+ * Dilakukan saat request (bukan scheduler) karena belum ada queue.
  */
 class GenerateDeadlineReminders
 {
@@ -24,7 +24,7 @@ class GenerateDeadlineReminders
     {
         $user = $request->user();
 
-        if ($user instanceof DemoUser && $user->isPegawai() && $request->isMethod('GET')) {
+        if ($user instanceof User && $user->isPegawai() && $request->isMethod('GET')) {
             $this->notifications->generateDeadlineReminders($user, $this->tasks);
         }
 

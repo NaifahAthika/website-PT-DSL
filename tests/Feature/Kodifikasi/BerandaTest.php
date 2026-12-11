@@ -103,8 +103,8 @@ class BerandaTest extends TestCase
     {
         $this->actingAs(User::factory()->create())->get(self::URL)->assertSee(['Belum ada data akses', 'Belum ada artikel terbit']);
 
-        // akun login JSON yang belum terdaftar di database repositori ditolak; tamu diarahkan ke login
-        $this->actingAsDemo('rina@dsl.co.id')->get(self::URL)->assertForbidden();
+        // akun nonaktif ditolak; tamu diarahkan ke login
+        $this->actingAs(User::factory()->create(['is_active' => false]))->get(self::URL)->assertForbidden();
         auth()->logout();
         $this->get(self::URL)->assertRedirect(route('login'));
     }

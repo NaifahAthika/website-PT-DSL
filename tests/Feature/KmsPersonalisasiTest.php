@@ -2,7 +2,8 @@
 
 namespace Tests\Feature;
 
-use App\Services\Kms\DemoStore;
+use App\Services\Kms\KmsStore;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -11,17 +12,28 @@ use Tests\TestCase;
  * Pengujian KMS Strategi Personalisasi — mengikuti skenario black-box skripsi (BB-01 s.d. BB-06)
  * ditambah aturan peran, notifikasi, lampiran, dan catatan blok.
  *
- * Data awal (config/kms.php): 1 Budi (supervisor), 2 Rina, 3 Dimas, 4 Andi, 5 Sari (nonaktif).
+ * Data awal (database/seeders): 1 Budi (supervisor), 2 Rina, 3 Dimas, 4 Andi, 5 Sari (nonaktif), 6 Admin KM.
  * Tugas: 1 Revisi Packing List (In Progress, Rina), 2 Cek PEB (To-Do, Rina), 3 Booking Busan (To-Do, Dimas),
  *        4 Draft B/L (Under Review, Dimas), 5 PIB (Completed, Andi), 6 Trucking (To-Do, Dimas+Andi).
+ * Panduan kerja: artikel Terbit Kodifikasi, id 1 = "Penyiapan Dokumen PEB".
  */
 class KmsPersonalisasiTest extends TestCase
 {
+    use RefreshDatabase;
+
     private const BASE = '/kms-personalisasi';
 
-    private function store(): DemoStore
+    protected function setUp(): void
     {
-        return $this->app->make(DemoStore::class);
+        parent::setUp();
+
+        // Seeder dijalankan setelah Storage::fake (TestCase) agar berkas contoh tidak ditulis ke storage asli
+        $this->seed();
+    }
+
+    private function store(): KmsStore
+    {
+        return $this->app->make(KmsStore::class);
     }
 
     private function task(int $id): array
@@ -115,7 +127,7 @@ class KmsPersonalisasiTest extends TestCase
             ->where('type', 'task_assigned')->filter(fn ($n) => $n['data']['task_id'] === $task['id'])->count());
 
         $this->get(route('kms.personalisasi.tugas.show', $task['id']))->assertOk()
-            ->assertSee(['Siapkan dokumen COO', 'SOP-EXP-01', 'acuan.pdf']);
+            ->assertSee(['Siapkan dokumen COO', 'Penyiapan Dokumen PEB', 'acuan.pdf']);
     }
 
     public function test_pegawai_cannot_manage_tasks_employees_or_reports(): void
@@ -345,7 +357,7 @@ class KmsPersonalisasiTest extends TestCase
 
         $lina = $this->store()->table('users')->firstWhere('email', 'lina@dsl.co.id');
         $this->patch(self::BASE.'/pegawai/'.$lina['id'].'/status')->assertRedirect();
-        $this->assertFalse($this->store()->find('users', $lina['id'])['is_active']);
+        $this->assertFalse((bool) $this->store()->find('users', $lina['id'])['is_active']);
 
         // supervisor tidak dapat menonaktifkan dirinya sendiri
         $this->patch(self::BASE.'/pegawai/1/status')->assertSessionHasErrors('status');

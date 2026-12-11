@@ -2,105 +2,129 @@
 
 namespace App\Services\Kms;
 
-use App\Auth\DemoUser;
+use App\Models\Category;
+use App\Models\KnowledgeArticle;
+use App\Models\User;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Hash;
 
 /**
- * Data master: pengguna (Data Pegawai, F-02), kategori, dan daftar SOP
- * (placeholder dari modul Kodifikasi).
+ * Data master: pengguna (Data Pegawai, F-02), kategori tugas, dan daftar
+ * artikel panduan (SOP) dari repositori Kodifikasi.
  */
 class Directory
 {
-    public function __construct(private readonly DemoStore $store) {}
-
     /* ------------------------------------------------------------ pengguna */
 
-    /** @return Collection<int, DemoUser> */
+    /** @return Collection<int, User> */
     public function users(): Collection
     {
-        return $this->store->table('users')->map(fn ($row) => new DemoUser($row))->values();
+        return User::orderBy('id')->get()->toBase();
     }
 
-    public function user(?int $id): ?DemoUser
+    public function user(?int $id): ?User
     {
-        $row = $this->store->find('users', $id);
-
-        return $row ? new DemoUser($row) : null;
+        return $id ? User::find($id) : null;
     }
 
     /** Pegawai aktif yang dapat diberi tugas (F-04) */
     public function assignablePegawai(): Collection
     {
-        return $this->users()->filter(fn (DemoUser $u) => $u->isPegawai() && $u->is_active)->sortBy('name')->values();
+        return $this->users()->filter(fn (User $u) => $u->isPegawai() && $u->is_active)->sortBy('name')->values();
     }
 
     public function supervisors(): Collection
     {
-        return $this->users()->filter(fn (DemoUser $u) => $u->isSupervisor() && $u->is_active)->values();
+        return $this->users()->filter(fn (User $u) => $u->isSupervisor() && $u->is_active)->values();
     }
 
     public function emailTaken(string $email, ?int $exceptId = null): bool
     {
-        $email = mb_strtolower(trim($email));
-
-        return $this->store->table('users')->contains(fn ($u) => mb_strtolower($u['email']) === $email && (int) $u['id'] !== $exceptId);
+        return User::where('email', mb_strtolower(trim($email)))
+            ->when($exceptId, fn ($q) => $q->whereKeyNot($exceptId))
+            ->exists();
     }
 
-    public function createUser(array $data): DemoUser
+    public function createUser(array $data): User
     {
-        $row = $this->store->insert('users', [
+        return User::create([
             'name' => $data['name'],
             'email' => mb_strtolower(trim($data['email'])),
-            'password' => Hash::make($data['password']),
+            'password' => $data['password'], // di-hash oleh cast 'hashed'
             'role' => $data['role'],
             'position' => $data['position'],
             'is_active' => true,
-            'remember_token' => null,
-            'created_at' => now()->format('Y-m-d H:i:s'),
         ]);
-
-        return new DemoUser($row);
     }
 
     public function updateUser(int $id, array $data): void
     {
-        $changes = [
+        $user = User::findOrFail($id);
+        $user->fill([
             'name' => $data['name'],
             'email' => mb_strtolower(trim($data['email'])),
             'role' => $data['role'],
             'position' => $data['position'],
-        ];
+        ]);
 
         if (! empty($data['password'])) {
-            $changes['password'] = Hash::make($data['password']);
-            $changes['remember_token'] = null;
+            $user->password = $data['password'];
+            $user->remember_token = null;
         }
 
-        $this->store->update('users', $id, $changes);
+        $user->save();
     }
 
     public function setActive(int $id, bool $active): void
     {
+        $user = User::findOrFail($id);
+        $user->is_active = $active;
+
         // Menonaktifkan juga mencabut token "ingat saya" agar sesi lama tidak bisa dipakai lagi
-        $this->store->update('users', $id, ['is_active' => $active] + ($active ? [] : ['remember_token' => null]));
+        if (! $active) {
+            $user->remember_token = null;
+        }
+
+        $user->save();
     }
 
     /* ------------------------------------------------------ kategori & SOP */
 
+    /** Kategori tugas = kategori tingkat atas pada tabel bersama `categories` */
     public function categories(): Collection
     {
-        return $this->store->table('categories')->sortBy('name')->values();
+        return Category::whereNull('parent_id')->orderBy('name')->get(['id', 'name'])
+            ->map(fn (Category $c) => ['id' => $c->id, 'name' => $c->name]);
     }
 
     public function category(?int $id): ?array
     {
-        return $this->store->find('categories', $id);
+        $category = $id ? Category::find($id, ['id', 'name']) : null;
+
+        return $category ? ['id' => $category->id, 'name' => $category->name] : null;
     }
 
-    /** Daftar artikel/SOP dari repositori Kodifikasi (sementara: contoh di config/kms.php) */
+    /**
+     * Artikel Terbit dari repositori Kodifikasi yang dapat dipilih sebagai panduan kerja.
+     * 'code' = jenis · kategori (tampil di form & detail tugas).
+     */
     public function sopArticles(): Collection
     {
-        return $this->store->table('sop_articles')->sortBy('code')->values();
+        return $this->articleRows(KnowledgeArticle::published());
+    }
+
+    /** Artikel tertaut pada tugas (tetap tampil walau statusnya sudah tidak Terbit) */
+    public function articles(array $ids): Collection
+    {
+        return $this->articleRows(KnowledgeArticle::whereKey($ids));
+    }
+
+    private function articleRows($query): Collection
+    {
+        return $query->with('category:id,name')->orderBy('title')->get()
+            ->map(fn (KnowledgeArticle $a) => [
+                'id' => $a->id,
+                'title' => $a->title,
+                'code' => $a->type.' · '.$a->category?->name,
+            ]);
     }
 }
